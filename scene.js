@@ -158,10 +158,6 @@
         px(x, y, 1, 1, y > seat && deep > k ? cliff : side < 0 ? (y - top < 2 ? "#7d6db6" : deep < k ? "#54478d" : "#3a3168") : y - top < 1 ? "#54478d" : deep < k ? "#2a234f" : "#352c61");
       }
     }
-    for (const [d, low] of [[-19, 24], [-7, 17]]) {
-      const x = cl + d, y = deck + low;
-      px(x - 1, y - 1, 4, 6, "#1e1a3a"); px(x, y - 2, 2, 1, "#1e1a3a"); px(x, y, 2, 4, GLOW); px(x, y + 1, 1, 3, "#ffe9a8"); px(x - 1, y + 5, 4, 1, "#6153a0");
-    }
     walk = { a: cl + 4, b: far - 2, y: deck };
 
     // The mountain it grows out of
@@ -232,12 +228,6 @@
         if (deep > k + 0.35 && y > rim[d] - 3) continue; // the ridge settles into the cliff below it
         px(x, y, 1, 1, side < 0 ? (y - top < 2 ? "#7566ac" : deep < k ? "#4d4184" : "#3c336b") : y - top < 1 ? "#4d4184" : deep < k ? "#272050" : "#322a5d");
       }
-    }
-    // Rooms cut into the cliff, with their lights on
-    for (const [d, low] of [[-26, 10], [-7, 14], [8, 9], [27, 13]]) {
-      const x = tx + d, y = rim[d] + low;
-      if (x > W - 4) continue;
-      px(x - 1, y - 1, 4, 6, "#1e1a3a"); px(x, y - 2, 2, 1, "#1e1a3a"); px(x, y, 2, 4, GLOW); px(x, y + 1, 1, 3, "#ffe9a8"); px(x - 1, y + 5, 4, 1, "#5a4d95");
     }
 
     // The wards: two thin arcs of magic over the valley
