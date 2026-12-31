@@ -143,6 +143,25 @@
       if ((x - cl) % 7 === 0) px(x, deck + 1, 1, 2, DARK);
       if (q < 3 && x > cl + 6) { px(x, deck, 1, V * 0.24, STONE); if (q === 0) px(x, deck + 2, 1, V * 0.24, LIT); }
     }
+    // The near cliff climbs over the foot of its turret too
+    const nick = seeded(47), CLIMB = [[-29, 13, 4], [-20, 6, 3], [-11, 9, 3.4], [-3, 5, 3], [5, 9, 3]];
+    for (let x = 0; x < cl + 6; x++) {
+      const d = x - cl;
+      let up = 0, side = 0;
+      for (const [c, tall, wide] of CLIMB) { const h = tall * Math.exp(-Math.abs(d - c) / wide); if (h > up) { up = h; side = d - c; } }
+      const seat = deck + 8 + Math.max(0, d - 4) * 2, top = Math.round(seat - up - nick() * 1.6);
+      for (let y = deck + 1; y < Math.max(seat + 6, deck + 6 + Math.max(0, d) ** 1.7 * 1.6); y++) { // down to where the cliff begins
+        const k = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16, crack = Math.sin(x / 3.1 + Math.sin(y / 9) * 2.2) + Math.sin(y / 5 + x / 7) * 0.6;
+        const cliff = crack > 1.15 ? "#6153a0" : crack < -1.05 ? "#2a234f" : "#3a3168";
+        if (y < top) { if (d < 4 && (y - deck) / 9 > k) px(x, y, 1, 1, cliff); continue; }
+        const deep = (y - top) / 14;
+        px(x, y, 1, 1, y > seat && deep > k ? cliff : side < 0 ? (y - top < 2 ? "#7d6db6" : deep < k ? "#54478d" : "#3a3168") : y - top < 1 ? "#54478d" : deep < k ? "#2a234f" : "#352c61");
+      }
+    }
+    for (const [d, low] of [[-19, 24], [-7, 17]]) {
+      const x = cl + d, y = deck + low;
+      px(x - 1, y - 1, 4, 6, "#1e1a3a"); px(x, y - 2, 2, 1, "#1e1a3a"); px(x, y, 2, 4, GLOW); px(x, y + 1, 1, 3, "#ffe9a8"); px(x - 1, y + 5, 4, 1, "#6153a0");
+    }
     walk = { a: cl + 4, b: far - 2, y: deck };
 
     // The mountain it grows out of
