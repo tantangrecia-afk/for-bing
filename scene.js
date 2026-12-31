@@ -258,10 +258,6 @@
   }
 
   // Shapes the fireworks can open into
-  const ring = (n, size) => Array.from({ length: n }, () => {
-    const a = Math.random() * 6.283, d = size * (0.35 + Math.random() * 0.65);
-    return [Math.cos(a) * d, Math.sin(a) * d];
-  });
   const heartShape = (size) => {
     const pts = [];
     for (const k of [1, 0.84, 0.5])
@@ -279,10 +275,33 @@
   const yearShape = (gap) => [..."2027"].flatMap((d, n) =>
     DIGIT[d].flatMap((row, y) => [...row].flatMap((on, x) => on === "1" ? [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]].map(([a, b]) => [(n * 6 + x + a - 11.5) * gap, (y + b - 3) * gap]) : [])));
 
+  // Firework designs. Each spark is [across, down, color, how much it droops]
+  const TWO = [["#ffd45e", "#ff6b5a"], ["#b79bff", "#fff3d6"], ["#7fdcff", "#b79bff"], ["#ff9ab0", "#ffd45e"], ["#9df0c0", "#fff3d6"]];
+  const line = (n, f) => Array.from({ length: n }, (_, i) => f(i / n, i));
+  const disc = (cx, cy, rad, n, c) => line(n, (_, i) => { const a = i * 2.4, d = rad * Math.sqrt((i + 0.5) / n); return [cx + Math.cos(a) * d, cy + Math.sin(a) * d, c]; });
+  const FIREWORKS = {
+    dahlia: (R, a, b) => line(14, (k) => line(7, (q) => { const d = R * (0.25 + q * 0.95); return [Math.cos(k * 6.283) * d, Math.sin(k * 6.283) * d, q > 0.6 ? b : a]; })).flat(),
+    planet: (R, a, b) => [...disc(0, 0, R * 0.52, 46, a), ...line(64, (q) => { const u = Math.cos(q * 6.283) * R * 1.15, v = Math.sin(q * 6.283) * R * 0.3; return [u * 0.94 + v * 0.34, v * 0.94 - u * 0.34, b]; })],
+    star: (R, a, b) => [1, 0.55].flatMap((k, n) => line(n ? 40 : 70, (q) => {
+      const s = q * 10, i = Math.floor(s), f = s - i, at = (j) => { const w = -1.571 + j * 0.6283, d = R * 1.1 * k * (j % 2 ? 0.45 : 1); return [Math.cos(w) * d, Math.sin(w) * d]; };
+      const [x1, y1] = at(i), [x2, y2] = at(i + 1);
+      return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, n ? b : a];
+    })),
+    flower: (R, a, b) => [...line(100, (q) => { const w = q * 6.283, d = R * (0.5 + 0.55 * Math.abs(Math.cos(w * 2.5))); return [Math.sin(w) * d, -Math.cos(w) * d, a]; }), ...disc(0, 0, R * 0.26, 18, b)],
+    willow: (R) => line(12, (k) => line(8, (q) => { const d = R * (0.2 + q); return [Math.cos(k * 6.283) * d, Math.sin(k * 6.283) * d * 0.8 - R * 0.2, q > 0.6 ? "#ff9a4d" : "#ffe08a", 3 + q * 10]; })).flat(),
+    paw: (R) => [...disc(0, R * 0.38, R * 0.5, 52, "#fff3d6"), ...[[-0.78, -0.12], [-0.3, -0.62], [0.3, -0.62], [0.78, -0.12]].flatMap(([x, y]) => disc(x * R, y * R, R * 0.23, 15, "#ffb58a"))],
+    rings: (R, a, b) => [[1.1, 52, a], [0.7, 34, b], [0.3, 14, a]].flatMap(([k, n, c]) => line(n, (q) => [Math.cos(q * 6.283) * R * k, Math.sin(q * 6.283) * R * k, c])),
+  };
+  let bag = [];
+  const firework = (kind, R) => {
+    if (!bag.length) bag = Object.keys(FIREWORKS).sort(() => Math.random() - 0.5); // every design once before any repeats
+    return FIREWORKS[kind || bag.pop()](R, ...TWO[(Math.random() * TWO.length) | 0]);
+  };
+
   function burst(x, y, shape, color, hold = 1.5) {
     bursts.push({
       x, y, t: 0, hold,
-      bits: shape.map(([dx, dy]) => ({ dx, dy, c: color || SPARK[(Math.random() * SPARK.length) | 0], off: Math.random() * 0.5 })),
+      bits: shape.map(([dx, dy, own, g = 0]) => ({ dx, dy, g, c: own || color || SPARK[(Math.random() * SPARK.length) | 0], off: Math.random() * 0.5 })),
     });
   }
   function send(x, y, then, both) {
@@ -298,9 +317,8 @@
 
   const api = {
     // x and y are fractions of the visible screen
-    pop(x, y) {
-      const c = SPARK[(Math.random() * SPARK.length) | 0];
-      send(x * W, y * V, () => burst(x * W, y * V, ring(54, Math.min(W, V) * 0.13), Math.random() > 0.4 ? c : null));
+    pop(x, y, kind) {
+      send(x * W, y * V, () => burst(x * W, y * V, firework(kind, Math.min(Math.min(W, V) * 0.13, 34)), null, 1.9));
     },
     heart(x = 0.5, y = 0.24, size = 0.2, color = "#ffc2c8") {
       send(x * W, y * V, () => burst(x * W, y * V, heartShape(Math.min(W, V * 0.8) * size), color, 2.6), true);
@@ -384,7 +402,7 @@
     hand(ctx, tower.x, tower.y, (m * Math.PI) / 30, 8, "#5a2f2a");
 
     if (show && !calm.matches && (nextAuto -= dt) < 0) {
-      nextAuto = 1.8 + Math.random() * 2.4;
+      nextAuto = 3.2 + Math.random() * 2.6;
       W > V && Math.random() > 0.8 ? api.heart(0.52 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.12) : api.pop(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.3);
     }
 
@@ -434,8 +452,9 @@
       for (const p of b.bits) {
         const left = b.hold + p.off - b.t;
         if (left <= 0 || (left < 0.6 && Math.random() > left / 0.6)) continue;
-        const x = Math.round(b.x + p.dx * open), y = Math.round(b.y + p.dy * open + (calm.matches ? 0 : late * late * 5));
+        const x = Math.round(b.x + p.dx * open), y = Math.round(b.y + p.dy * open + (calm.matches ? 0 : late * late * 5 + p.g * b.t * b.t * 0.6));
         if (b.hold > 2) { ctx.fillStyle = "#2a1244"; ctx.fillRect(x + 1, y + 1, 2, 2); } // so it shows in front of the moon
+        else { ctx.fillStyle = "#2a1244"; ctx.fillRect(x, y + 1, 1, 1); }
         ctx.fillStyle = b.t < 0.12 ? "#fff" : p.c;
         ctx.fillRect(x, y, 1, 1);
         if (b.hold > 2) ctx.fillRect(x, y, 2, 2);
