@@ -288,7 +288,6 @@
       px(0, y + 5, W, 1, "#120f22");
       for (let x = (n % 2) * 9 - 4; x < W; x += 19) { px(x, y, 1, 6, "#120f22"); if (r() > 0.6) px(x + 3, y + 1, 7, 1, "#2c2649"); }
     }
-    for (let x = 0; x < W; x++) if (r() > 0.86) px(x, ledge - 1, 1, 1, "#5f8a63");
     // Runes cut into the stone
     const RUNES = ["101111101", "110101011", "010111010", "111010010", "101010111"];
     for (let x = 9, n = 0; x < W; x += 24, n++) [...RUNES[n % 5]].forEach((on, i) => { if (on === "1") px(x + (i % 3), ledge + 4 + ((i / 3) | 0), 1, 1, "#a58cff"); });
