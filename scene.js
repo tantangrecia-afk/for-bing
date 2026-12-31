@@ -280,6 +280,7 @@
   const line = (n, f) => Array.from({ length: n }, (_, i) => f(i / n, i));
   const disc = (cx, cy, rad, n, c) => line(n, (_, i) => { const a = i * 2.4, d = rad * Math.sqrt((i + 0.5) / n); return [cx + Math.cos(a) * d, cy + Math.sin(a) * d, c]; });
   const FIREWORKS = {
+    classic: (R, a) => { const mix = Math.random() > 0.6; return line(54, () => { const w = Math.random() * 6.283, d = R * (0.35 + Math.random() * 0.65); return [Math.cos(w) * d, Math.sin(w) * d, mix ? SPARK[(Math.random() * SPARK.length) | 0] : a]; }); },
     dahlia: (R, a, b) => line(14, (k) => line(7, (q) => { const d = R * (0.25 + q * 0.95); return [Math.cos(k * 6.283) * d, Math.sin(k * 6.283) * d, q > 0.6 ? b : a]; })).flat(),
     planet: (R, a, b) => [...disc(0, 0, R * 0.52, 46, a), ...line(64, (q) => { const u = Math.cos(q * 6.283) * R * 1.15, v = Math.sin(q * 6.283) * R * 0.3; return [u * 0.94 + v * 0.34, v * 0.94 - u * 0.34, b]; })],
     star: (R, a, b) => [1, 0.55].flatMap((k, n) => line(n ? 40 : 70, (q) => {
@@ -403,7 +404,7 @@
 
     if (show && !calm.matches && (nextAuto -= dt) < 0) {
       nextAuto = 3.2 + Math.random() * 2.6;
-      W > V && Math.random() > 0.8 ? api.heart(0.52 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.12) : api.pop(0.15 + Math.random() * 0.7, 0.1 + Math.random() * (document.getElementById("story").hidden ? 0.18 : 0.3)); // above the envelope at first
+      W > V && Math.random() > 0.8 ? api.heart(0.52 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.12) : api.pop(0.17 + Math.random() * (W > V ? 0.42 : 0.25), document.getElementById("story").hidden && W < V ? 0.28 + Math.random() * 0.06 : 0.1 + Math.random() * 0.3); // at first, between the countdown and the envelope
     }
 
     // Far-off lightning, drawn as a thin line and never as a flash
@@ -453,11 +454,9 @@
         const left = b.hold + p.off - b.t;
         if (left <= 0 || (left < 0.6 && Math.random() > left / 0.6)) continue;
         const x = Math.round(b.x + p.dx * open), y = Math.round(b.y + p.dy * open + (calm.matches ? 0 : late * late * 5 + p.g * b.t * b.t * 0.6));
-        if (b.hold > 2) { ctx.fillStyle = "#2a1244"; ctx.fillRect(x + 1, y + 1, 2, 2); } // so it shows in front of the moon
-        else { ctx.fillStyle = "#2a1244"; ctx.fillRect(x, y + 1, 1, 1); }
+        { ctx.fillStyle = "#2a1244"; ctx.fillRect(x + 1, y + 1, 2, 2); } // so it shows in front of the moon
         ctx.fillStyle = b.t < 0.12 ? "#fff" : p.c;
-        ctx.fillRect(x, y, 1, 1);
-        if (b.hold > 2) ctx.fillRect(x, y, 2, 2);
+        ctx.fillRect(x, y, 2, 2);
       }
       return b.t < b.hold + 0.5;
     });
