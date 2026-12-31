@@ -207,13 +207,11 @@
   addEventListener("resize", fit);
   fit();
 
-  // GSAP drops the CSS centering once it moves the envelope, so GSAP does the centering from the start
   // On a slow phone, keep real time instead of slowing the opening to a crawl
   gsap.ticker.lagSmoothing(5000, 33);
-  gsap.set(envelope, { xPercent: -50, yPercent: -50 });
 
   let nudge;
-  if (!calm) nudge = gsap.to(".e-seal", { keyframes: { rotation: [0, -7, 6, -4, 0] }, duration: 0.6, delay: 2.5, repeat: -1, repeatDelay: 5, ease: "power1.inOut" });
+  if (!calm) nudge = gsap.to(".e-seal", { keyframes: { rotation: [0, -7, 6, -4, 0] }, duration: 0.6, delay: 2.5, repeat: -1, repeatDelay: 5, ease: "power1.inOut", force3D: false });
 
   /* ---------- Opening ---------- */
   let opening = false;
@@ -221,6 +219,7 @@
   envelope.addEventListener("click", () => {
     if (opening) return;
     opening = true;
+    intro.classList.add("opening");
     playMusic();
     if (nudge) { nudge.kill(); gsap.set(".e-seal", { rotation: 0 }); }
     if (calm) return reveal();
@@ -603,15 +602,18 @@
     return out;
   });
 
-  /* ---------- The end: 2027 three times, five seconds apart, then the others again ---------- */
+  /* ---------- The end: 2027 three times, fifteen seconds apart, the others in between and after ---------- */
   let atEnd = false, years = [];
   const watchEnd = () => {
     if (story.hidden) return;
     const left = document.documentElement.scrollHeight - innerHeight - scrollY;
     if (!atEnd && left < 40) {
       atEnd = true;
-      Scene.rest(15.5);
-      years = [0, 5000, 10000].map((ms) => setTimeout(() => Scene.yearInMiddle(), ms + 300));
+      Scene.rest(5.5);
+      years = [0, 15000, 30000].flatMap((ms) => [
+        setTimeout(() => Scene.rest(8.5), ms - 2700), // the others stop, so 2027 has the sky to itself
+        setTimeout(() => Scene.yearInMiddle(), ms + 300),
+      ]);
     } else if (atEnd && left > innerHeight * 0.6) { // she left: next time it starts over
       atEnd = false;
       years.forEach(clearTimeout);
@@ -620,24 +622,7 @@
   };
   addEventListener("scroll", watchEnd, { passive: true });
 
-  /* ---------- After a refresh the letter stays open, where she was ---------- */
-  const memory = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
-  addEventListener("pagehide", () => {
-    memory.set("open", story.hidden ? "" : "yes");
-    memory.set("place", Math.round(scrollY));
-    memory.set("playing", song && !song.paused ? "yes" : "");
-  });
-  const came = performance.getEntriesByType("navigation")[0];
-  if (memory.get("open") && came && came.type !== "navigate") {
-    opening = true;
-    if (nudge) nudge.kill();
-    intro.hidden = true;
-    story.hidden = false;
-    finishWords();
-    if (song) { sound.hidden = false; label(); }
-    // Phones only let music start from a tap, so the first one brings it back
-    if (memory.get("playing")) document.addEventListener("click", (e) => { if (!e.target.closest("#sound")) playMusic(); }, { once: true });
-    const place = +memory.get("place");
-    addEventListener("load", () => setTimeout(() => { if (scrollY < 10 && place > 10) scrollTo(0, place); watchEnd(); }, 80));
-  }
+  // A reload starts over from the top, with the letter sealed
+  history.scrollRestoration = "manual";
+  scrollTo(0, 0);
 })();
