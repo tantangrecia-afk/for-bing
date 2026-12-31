@@ -291,8 +291,11 @@ window.Cast = (() => {
     s.poly([[41, -71 + y], [47, -71 + y], [51, -69 + y], [55, -68 + y], [57, -65 + y], [57, -61 + y], [54, -60 + y], [41, -60 + y]], body);
     s.poly([[42, -69 + y], [48, -69 + y], [50, -67 + y], [44, -67 + y]], body[1]);
     s.line([44, -67 + y], [50, -66 + y], body[2]);
-    if (blink) s.line([46, -65 + y], [48, -65 + y], body[2]);
-    else { s.set(46, -65 + y, k.eye); s.set(47, -65 + y, k.eye); s.set(48, -65 + y, "#14100c"); }
+    if (blink && !roar) s.line([46, -65 + y], [48, -65 + y], body[2]);
+    else if (roar) { // his eyes burn blue while the beam is firing
+      for (const [ex, v] of [[46, -66], [47, -66], [45, -65], [49, -65], [46, -64], [47, -64], [48, -64]]) s.set(ex, v + y, glow[2]);
+      s.set(46, -65 + y, glow[0]); s.set(47, -65 + y, glow[1]); s.set(48, -65 + y, glow[1]);
+    } else { s.set(46, -65 + y, k.eye); s.set(47, -65 + y, k.eye); s.set(48, -65 + y, "#14100c"); }
     s.set(55, -66 + y, body[2]); s.set(52, -64 + y, body[2]); s.set(53, -64 + y, body[2]);
     if (roar) for (const x of [47, 50, 53, 55]) { s.set(x, -60 + y, "#ffffff"); s.set(x, -59 + y, "#ffffff"); }
     else { s.line([44, -60 + y], [56, -60 + y], body[2]); for (const x of [46, 48, 50, 52, 54]) s.set(x, -59 + y, "#ffffff"); }
