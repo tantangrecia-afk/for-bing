@@ -10,7 +10,7 @@ window.LETTER = {
 
   // Each line in quotes is one paragraph of the letter
   letter: [
-    "Another year is almost over, and you are still my favorite part of it.",
+    "Our 2026 is finally over, and you are still my favorite part of it.",
     "Know that you are the greatest and softest support this world has given me.",
     "I will continue loving and giving you everything that I can, next year and the years to come.",
     "I don't have a big resolution for 2027. I just want more ordinary days with you in them.",
