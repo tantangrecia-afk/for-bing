@@ -198,6 +198,8 @@
   fit();
 
   // GSAP drops the CSS centering once it moves the envelope, so GSAP does the centering from the start
+  // On a slow phone, keep real time instead of slowing the opening to a crawl
+  gsap.ticker.lagSmoothing(5000, 33);
   gsap.set(envelope, { xPercent: -50, yPercent: -50 });
 
   let nudge;
