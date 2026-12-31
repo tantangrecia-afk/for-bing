@@ -300,11 +300,22 @@
     paw: (R) => [...disc(0, R * 0.38, R * 0.5, 52, "#fff3d6"), ...[[-0.78, -0.12], [-0.3, -0.62], [0.3, -0.62], [0.78, -0.12]].flatMap(([x, y]) => disc(x * R, y * R, R * 0.23, 15, "#ffb58a"))],
     rings: (R, a, b) => [[1.1, 52, a], [0.7, 34, b], [0.3, 14, a]].flatMap(([k, n, c]) => line(n, (q) => [Math.cos(q * 6.283) * R * k, Math.sin(q * 6.283) * R * k, c])),
   };
-  let bag = [];
-  const firework = (kind, R) => {
-    if (!bag.length) bag = Object.keys(FIREWORKS).sort(() => Math.random() - 0.5); // every design once before any repeats
-    return FIREWORKS[kind || bag.pop()](R, ...TWO[(Math.random() * TWO.length) | 0]);
+  // One in every four is the classic burst. The new designs share the rest, each once before any repeats.
+  let bag = [], four = [], shown;
+  const nextDesign = () => {
+    if (!four.length) {
+      four = Array.from({ length: 3 }, () => {
+        if (!bag.length) {
+          bag = Object.keys(FIREWORKS).filter((k) => k !== "classic").sort(() => Math.random() - 0.5);
+          if (bag[bag.length - 1] === shown) bag.reverse();
+        }
+        return (shown = bag.pop());
+      });
+      four.splice(1 + ((Math.random() * 3) | 0), 0, "classic"); // never first, so never twice in a row
+    }
+    return four.shift();
   };
+  const firework = (kind, R) => FIREWORKS[kind || nextDesign()](R, ...TWO[(Math.random() * TWO.length) | 0]);
 
   function burst(x, y, shape, color, hold = 1.5) {
     bursts.push({
