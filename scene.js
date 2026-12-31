@@ -365,6 +365,22 @@
     });
   }
 
+  // Words on the screen, in its own pixels: [left, top, right, bottom, hides what is behind it]
+  let lanes = [], words = () => [];
+  const free = (x, y, w, h, all = true) => words().every(([l, t, r, b, solid]) => (!all && !solid) || x + w < l / S || x - w > r / S || y + h < t / S || y - h > b / S);
+  // The next firework's place: each part of the sky in turn, left to right mixed up. Beside the words where
+  // there is room, else behind them, but never behind the envelope or a button.
+  function openSpot(r) {
+    for (let k = 0; k < 5; k++) {
+      if (!lanes.length) lanes = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+      const lane = lanes.pop();
+      for (let i = 0; i < 24; i++) {
+        const x = W * (0.1 + (lane + Math.random()) * 0.16), y = V * (0.09 + Math.random() * 0.36);
+        if (free(x, y, i < 12 ? r : r * 0.7, i < 12 ? r : r * 0.7, i < 12)) return [x / W, y / V];
+      }
+    }
+  }
+
   const api = {
     // x and y are fractions of the visible screen
     pop(x, y, kind) {
@@ -376,6 +392,16 @@
     year(x = 0.5, y = 0.2) {
       send(x * W, y * V, () => burst(x * W, y * V, yearShape(Math.min(W * 0.028, V * 0.021)), "#ffd45e", 3.4), true);
     },
+    // 2027 in the middle of the screen, or as near to it as the words allow
+    yearInMiddle() {
+      const gap = Math.min(W * 0.028, V * 0.021);
+      let y = 0.5;
+      while (y < 0.68 && !free(W / 2, V * y, gap * 12.5, gap * 4 + 3)) y += 0.01;
+      api.year(0.5, y);
+      return y;
+    },
+    keepClear(list) { words = list; },
+    rest(seconds) { nextAuto = seconds; }, // no fireworks of their own for this long
     setShow(on) { show = on; nextAuto = 1.2; },
     toFraction: (cx, cy) => [cx / S / W, cy / S / V],
   };
@@ -461,7 +487,8 @@
 
     if (show && !calm.matches && (nextAuto -= dt) < 0) {
       nextAuto = 3.2 + Math.random() * 2.6;
-      W > V && Math.random() > 0.8 ? api.heart(0.52 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.12) : api.pop(0.17 + Math.random() * (W > V ? 0.42 : 0.25), document.getElementById("story").hidden && W < V ? 0.28 + Math.random() * 0.06 : 0.1 + Math.random() * 0.3); // at first, between the countdown and the envelope
+      const heart = W > V && Math.random() > 0.8, at = openSpot(heart ? 38 : 32);
+      if (!at) nextAuto = 0.6; else heart ? api.heart(...at, 0.12) : api.pop(...at);
     }
 
     fly(1); fly(2);

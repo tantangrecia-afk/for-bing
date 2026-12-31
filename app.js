@@ -591,4 +591,53 @@
     label();
   });
   document.addEventListener("visibilitychange", () => { if (song && document.hidden) { song.pause(); label(); } });
+
+  /* ---------- Fireworks keep off the words ---------- */
+  Scene.keepClear(() => {
+    const out = [];
+    for (const el of document.querySelectorAll(intro.hidden ? "#endTitle, .end > p, .acts button" : "#left, #leftNote, .env, .hint")) {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      for (const b of el.matches(".env, #again") ? [el.getBoundingClientRect()] : r.getClientRects()) if (b.width) out.push([b.left, b.top, b.right, b.bottom, el.matches(".env, #again")]);
+    }
+    return out;
+  });
+
+  /* ---------- The end: 2027 three times, five seconds apart, then the others again ---------- */
+  let atEnd = false, years = [];
+  const watchEnd = () => {
+    if (story.hidden) return;
+    const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+    if (!atEnd && left < 40) {
+      atEnd = true;
+      Scene.rest(15.5);
+      years = [0, 5000, 10000].map((ms) => setTimeout(() => Scene.yearInMiddle(), ms + 300));
+    } else if (atEnd && left > innerHeight * 0.6) { // she left: next time it starts over
+      atEnd = false;
+      years.forEach(clearTimeout);
+      Scene.rest(1);
+    }
+  };
+  addEventListener("scroll", watchEnd, { passive: true });
+
+  /* ---------- After a refresh the letter stays open, where she was ---------- */
+  const memory = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
+  addEventListener("pagehide", () => {
+    memory.set("open", story.hidden ? "" : "yes");
+    memory.set("place", Math.round(scrollY));
+    memory.set("playing", song && !song.paused ? "yes" : "");
+  });
+  const came = performance.getEntriesByType("navigation")[0];
+  if (memory.get("open") && came && came.type !== "navigate") {
+    opening = true;
+    if (nudge) nudge.kill();
+    intro.hidden = true;
+    story.hidden = false;
+    finishWords();
+    if (song) { sound.hidden = false; label(); }
+    // Phones only let music start from a tap, so the first one brings it back
+    if (memory.get("playing")) document.addEventListener("click", (e) => { if (!e.target.closest("#sound")) playMusic(); }, { once: true });
+    const place = +memory.get("place");
+    addEventListener("load", () => setTimeout(() => { if (scrollY < 10 && place > 10) scrollTo(0, place); watchEnd(); }, 80));
+  }
 })();

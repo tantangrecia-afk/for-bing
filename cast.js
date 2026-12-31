@@ -160,32 +160,53 @@ window.Cast = (() => {
     s.poly([[-15, -23 - tail], [-19, -15 - tail], [-15, -12 - tail], [-12, -15 - tail]], spine);
 
     // Far foreleg, chest and neck
-    s.poly([[37, -20], [44, -18], [46, -1], [49, 0], [39, 0]], body[2]);
+    const far = "#1a2347"; // its own shade, so the straps leave this leg alone
+    s.limb([[40, -20], [45, -14], [43, -9], [45, -3]], 4.4, 2.4, far); s.poly([[43, -4], [48, -4], [53, 0], [42, 0]], far);
     for (const [x, v, tx, ty] of [[31, -48, 22, -54], [32, -52, 23, -60]]) spike(x, v, tx, ty, 2.6);
-    s.disc(30, -21, 10, 14, body);
-    s.disc(35, -21, 5, 12, belly);
+    s.limb([[17, -14], [21, -22], [27, -25], [33, -25]], 11, 12, body);
     const neck = [[31, -30], [47, -36], [29, -48], [41, -56 + y]];
     s.limb(neck, 8.5, 5, body);
+    // Pale plates in one sweep from the throat down to the belly
+    s.limb([[37, -11], [42, -17], [42, -27], [39, -35]], 3, 4.6, belly);
     s.limb(neck, 4.5, 2, belly, 0.7);
-    for (let i = 0; i < 6; i++) s.line([33, -13 - i * 3.6], [39, -14 - i * 3.6], belly[2]);
-    for (const [x, v] of [[39, -36], [37, -41], [36, -46]]) s.line([x, v], [x + 4, v - 1], belly[2]);
+    s.only = [belly];
+    for (let i = 0; i < 11; i++) { const v = -12 - i * 3.4; s.line([32, v - 1], [40, v + 0.5], belly[2]); s.line([41, v + 0.5], [50, v - 1], belly[2]); }
+    // Straps go all the way round the chest
+    s.only = [body, belly, belly[2]];
+    const hide = C.herSaddle.leather;
+    for (const [from, v, drop] of [[37, -36, 0.12], [29, -30, 0.28]]) for (let x = from; x < 60; x++) [hide[1], hide[2]].forEach((m, n) => s.set(x, v + (x - from) * drop + n, m));
+    s.only = null;
 
-    saddle(s, C.herSaddle, k, {
-      back: [[25, -36], [32, -45]],
-      blanket: [[20, -34], [30, -48], [38, -40], [35, -29], [27, -26]],
-      flap: [[25, -36], [32, -45], [36, -39], [33, -32], [28, -30]],
-      straps: [[[35, -36], [39, -29], [46, -31]], [[28, -27], [31, -16], [44, -20]]],
-      stirrup: [30, -30],
-    });
+    // The saddle leans into the dip between neck and wing, a pair with his: seat, skirt with a seam,
+    // and a soft blanket under it. Drawn as it is seen, facing left:
+    // L lit leather, M leather, D its shadow, P blanket, G gold trim
+    const { leather, cloth, buckle } = C.herSaddle, SEAT = { L: leather[1], M: leather[0], D: leather[2], P: cloth[0], G: buckle };
+    [
+      "..............LL.........",
+      ".............LMML........",
+      "............GMMMMLL....LL",
+      "...........GPDMMMMMLLLLMM",
+      "..........GPPDMMMMMMMMMMD",
+      ".........GPPDMMMMMMMMMMMD",
+      ".........GPPDMMMDMMMMMMDG",
+      "........GPPDMMMMMDMMMMMDG",
+      "........GPPDMMMMMMDMMMDPG",
+      ".........GPPDMMMMMMDMMDPG",
+      ".........GPPPDMMMMMMMDPG.",
+      "..........GPPPDDMMMMDPPG.",
+      "...........GGPPPDDDDPPG..",
+      ".............GGPPPPPGG...",
+      "...............GGGGG.....",
+    ].forEach((row, n) => [...row].forEach((c, x) => { if (c !== ".") s.set(46 - x, n - 44, SEAT[c]); }));
 
     // Haunch and near foreleg
-    s.disc(19, -12, 14, 12, body);
-    s.poly([[30, -20], [38, -18], [39, -2], [44, 0], [32, 0]], body);
-    s.disc(17, -8, 8, 8, body);
-    s.line([25, -12], [25, -4], body[2]); s.line([24, -15], [25, -12], body[2]);
-    s.poly([[14, -3], [28, -3], [31, 0], [14, 0]], body);
-    spike(32, -13, 27, -17, 1.5);
-    for (const x of [24, 27, 30, 37, 40, 43, 48]) { s.set(x, 0, claw); s.set(x, -1, body[2]); }
+    s.limb([[33, -21], [37, -14], [34, -9], [36, -3]], 5, 2.8, body); s.poly([[33, -4], [39, -4], [45, 0], [32, 0]], body);
+    s.line([38, -19], [40, -13], body[2]); s.line([40, -13], [38, -6], body[2]);
+    s.disc(18, -12, 13, 12, body); s.poly([[12, -3], [27, -3], [32, 0], [12, 0]], body);
+    for (let i = 0; i <= 20; i++) { const a = -1.15 + i * 0.1; s.set(18 + Math.cos(a) * 13.4, -12 + Math.sin(a) * 12.4, body[2]); }
+    s.line([29, -30], [29, -27], leather[0]); s.line([28, -30], [28, -27], leather[2]); // the stirrup hangs in front of the legs
+    s.line([27, -27], [27, -24], buckle); s.line([30, -27], [30, -24], buckle); s.line([27, -24], [30, -24], buckle);
+    for (const x of [24, 27, 30, 38, 41, 44, 48, 51]) { s.set(x, 0, claw); s.set(x, -1, body[2]); }
     for (const [x, v] of [[12, -18], [15, -15], [9, -13], [12, -11], [18, -20], [30, -15], [34, -12], [34, -7]]) { s.set(x, v, body[1]); s.set(x + 1, v, body[2]); }
 
     // Crown of spines, longest at the top
