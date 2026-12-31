@@ -1,7 +1,10 @@
 (() => {
   const L = window.LETTER;
   const $ = (s) => document.querySelector(s);
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The page plays its small, gentle animations even when the phone has Reduce Motion on: they are the gift.
+  // Set this to true to make everything stand still.
+  const calm = false;
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const intro = $("#intro"), story = $("#story"), envelope = $("#envelope"), env = $(".env");
 
   /* ---------- Countdown, in her own time zone ---------- */
@@ -535,7 +538,7 @@
     Scene.heart(near(x, 0.06), near(y, 0.04), main ? 0.15 : 0.1 + Math.random() * 0.02, any(PINKS));
   });
   $("#reread").addEventListener("click", () => {
-    scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+    scrollTo({ top: 0, behavior: lessMotion ? "auto" : "smooth" });
     $(".paper").focus({ preventScroll: true });
   });
 

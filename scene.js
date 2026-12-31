@@ -3,7 +3,7 @@
   const canvas = document.getElementById("sky");
   const ctx = canvas.getContext("2d");
   const probe = document.getElementById("probe"); // 100svh tall: the part Safari always shows
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = { matches: false }; // set to true to hold the scene still
   const back = document.createElement("canvas"), front = document.createElement("canvas"); // front: citadel and everything nearer
 
   const SKY = ["#0a0d20", "#14173a", "#251f55", "#40357a", "#674f96", "#a06f9f", "#e8a67c"];

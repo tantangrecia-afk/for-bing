@@ -26,7 +26,7 @@ window.LETTER = {
   ],
 
   // Optional: put a song in the "assets" folder and write "assets/song.mp3"
-  music: "assets/bgm-soft.mp3",
+  music: "assets/bgm-3.mp3",
 
   // The last words, after the photos
   ending: "Happy New Year",
