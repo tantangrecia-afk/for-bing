@@ -386,10 +386,11 @@
     { z: [0.34, 0.42], v: [4, 7], flap: 175, y: [0.12, 0.42], n: 2 },
     { z: [0.52, 0.6], v: [8, 11], flap: 155, y: [0.16, 0.4], n: 1 },
   ];
+  const MOST = 6; // dragons in the sky at once; the far, slow ones leave two places for the near ones
   function sendFlock(d, already) {
     const k = DEPTH[d], pick = ([a, b]) => a + Math.random() * (b - a), dir = Math.random() > 0.5 ? 1 : -1;
     const v = pick(k.v) * dir, y = V * pick(k.y), x = already ? Math.random() * W : dir > 0 ? -30 : W + 30;
-    for (let i = 0, n = 1 + ((Math.random() * k.n) | 0); i < n; i++)
+    for (let i = 0, n = 1 + ((Math.random() * k.n) | 0); i < n && flock.length < (d ? MOST : MOST - 2); i++)
       flock.push({ d, v, x: x - dir * i * 40 * k.z[1], y: y + (i % 2 ? 9 : -5) * i * k.z[1], z: Math.round(pick(k.z) * 20) / 20, flap: k.flap, tone: d * 3 + ((Math.random() * 3) | 0), p: Math.random() * 6 });
   }
 
@@ -414,7 +415,7 @@
     // Dragons crossing the sky, at three distances. The far ones pass behind the citadel.
     if (!calm.matches) {
       if (!flock.length && nextFlock > 1.9) for (let i = 0; i < 4; i++) sendFlock(i < 3 ? 0 : 1, true);
-      if ((nextFlock -= dt) < 0) { nextFlock = 3.5 + Math.random() * 4; if (flock.length < 9) sendFlock([0, 0, 1, 1, 2][(Math.random() * 5) | 0]); }
+      if ((nextFlock -= dt) < 0) { nextFlock = 3.5 + Math.random() * 4; sendFlock([0, 0, 1, 1, 2][(Math.random() * 5) | 0]); }
     }
     const fly = (near) => { for (const f of flock) if (f.d === near) Cast.fly(ctx, f.x, f.y + Math.sin(now / 900 + f.p) * (1 + f.d), now / f.flap + f.p, f.v, f.tone, f.z); };
     flock = flock.filter((f) => { f.x += f.v * dt; return f.x > -90 && f.x < W + 90; });
