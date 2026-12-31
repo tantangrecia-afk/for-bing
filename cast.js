@@ -412,7 +412,7 @@ window.Cast = (() => {
       put(ctx, keep("fly" + [f, tone, z], () => flyer(f, tone, z)), Math.round(x), Math.round(y) + 20, dir < 0);
     },
     // roar holds the seconds left of breath for his and hers
-    draw(ctx, x, y, now, dt, roar, calm) {
+    draw(ctx, x, y, now, dt, roar, calm, lit = 0) {
       const t = calm ? 0 : now / 1000;
       const raised = roar.map((r, i) => (lift[i] += ((r > 0 ? 1 : 0) - lift[i]) * Math.min(1, dt * 9)));
       const pose = (i, o) => ({
@@ -421,7 +421,7 @@ window.Cast = (() => {
         tail: Math.round(2 + 2 * Math.sin(t * 1.1 + o * 2)),
         blink: !calm && (t + o * 1.7) % 4.6 < 0.14,
       });
-      const his = { ...pose(0, 0), lit: Math.round(raised[0] * 8) };
+      const his = { ...pose(0, 0), lit };
       put(ctx, keep("his" + Object.values(his), () => giant(C.hisDragon, his)), x + HIS, y);
       const hers = { ...pose(1, 2), wing: calm ? 0 : Math.round(raised[1] * 5) / 5 };
       put(ctx, keep("hers" + Object.values(hers), () => dragon(C.herDragon, hers)), x + HERS, y, true);

@@ -353,15 +353,25 @@
       bits: shape.map(([dx, dy, own, g = 0]) => ({ dx, dy, g, c: own || color || SPARK[(Math.random() * SPARK.length) | 0], off: Math.random() * 0.5 })),
     });
   }
-  let turn = 0; // her dragon goes first
+  let turn = 0;
+  // His fins light up from the tail to the head, the beam leaves when the last one is lit, and the glow
+  // goes out once the beam has left his mouth. All in seconds since he started to charge.
+  const CHARGE = 0.65, BEAM = 0.85, FADE = 0.55;
+  let glow = 99;
+  const finsLit = () => glow < CHARGE ? Math.min(7, Math.floor((glow / CHARGE) * 8)) : glow < CHARGE + BEAM ? 8 : Math.max(0, Math.ceil(8 * (1 - (glow - CHARGE - BEAM) / FADE)));
   function send(x, y, then, both) {
     if (calm.matches) return then();
     // The two take turns, or breathe together for a heart
     const m = Cast.mouths.map(([a, b]) => [group + a, ledge + b]);
     const who = both ? [0, 1] : [(turn = 1 - turn)];
+    let wait = 0;
+    if (who[0] === 0) {
+      if (glow >= CHARGE + BEAM) glow = 0; // starts to charge
+      else if (glow > CHARGE) glow = CHARGE; // still lit, so he can fire again right away
+      wait = CHARGE - glow;
+    }
     who.forEach((w, i) => {
-      roar[w] = 1.1;
-      rockets.push({ x, y, fx: m[w][0], fy: m[w][1], cold: w === 0, t: 0, then: i ? null : then });
+      rockets.push({ x, y, w, fx: m[w][0], fy: m[w][1], cold: w === 0, t: -wait / 0.75, then: i ? null : then });
     });
   }
 
@@ -494,7 +504,9 @@
     fly(1); fly(2);
 
     roar = roar.map((r) => Math.max(0, r - dt));
-    Cast.draw(ctx, group, ledge, now, dt, roar, calm.matches);
+    glow += dt;
+    for (const r of rockets) if (!r.out && r.t + dt / 0.75 >= 0) { r.out = true; roar[r.w] = r.w ? 1.1 : BEAM; } // the mouth opens as the fire leaves
+    Cast.draw(ctx, group, ledge, now, dt, roar, calm.matches, finsLit());
 
     // Dragonfire
     rockets = rockets.filter((r) => {
