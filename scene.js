@@ -190,9 +190,13 @@
       if (--hold < 0) { jag = Math.round(chip() * 4); hold = 1 + chip() * 3; }
       const top = Math.round(Math.max(deck + 6, foot - Math.max(0, -22 - d) * 1.1 - Math.max(0, d - 38) * 0.7 - Math.abs(Math.sin(d / 8.5 + 0.6)) * 6) + jag);
       rim[d] = top;
-      if (chip() > 0.35) px(x, top - 1, 1, 1, DARK); // shade where stone meets rock
-      px(x, top, 1, 1, "#5a4d95");
-      for (let y = top + 1; y < V * 0.735; y++) {
+      // The wall wears away into rock: the lower it gets, the more of it is mountain
+      const fade = 24 + Math.sin(d / 6) * 5, from = Math.round(top - fade), old = g.getImageData(x, from, 1, top - from).data;
+      for (let y = from; y < V * 0.735; y++) {
+        if (y < top) {
+          const p = (y - from) * 4, k = (BAYER[((y % 4) + 4) % 4 * 4 + ((x % 4) + 4) % 4] + 0.5) / 16;
+          if (old[p + 3] < 255 || old[p] > 150 || ((y - from) / fade) ** 1.3 < k) continue; // keep the windows lit
+        }
         const crack = Math.sin(x / 3.1 + Math.sin(y / 9) * 2.2) + Math.sin(y / 5 + x / 7) * 0.6;
         px(x, y, 1, 1, crack > 1.15 ? "#5a4d95" : crack < -1.05 ? "#251f48" : "#352d62");
       }
@@ -207,8 +211,6 @@
       }
       px(x, y + 2, 1, 4, "#1a1530"); px(x - 1, y - 2, 3, 4, "#ffb347"); px(x, y - 1, 1, 2, "#fff0b8"); px(x - 1, y - 3, 3, 1, "#1a1530");
     }
-    // Moss on the edge of the rock
-    for (const d in rim) if (chip() > 0.42) { px(tx + +d, rim[d], 1, 1, "#4a7260"); if (chip() > 0.5) px(tx + +d, rim[d] + 1, 1, 1 + chip() * 2, "#335550"); }
     // Ivy up the walls, with a few roses
     for (const [d, tall] of [[-22, 9], [-12, 24], [13, 15], [31, 19], [47, 13]]) {
       const x0 = tx + d;
