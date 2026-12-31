@@ -50,7 +50,12 @@
     return v < 1 && Math.abs(u) < 1 ? "#ffd45e" : row % 2 ? "#2c4a86" : "#2d2648";
   };
 
-  paint($(".e-back"), () => "#a08a62");
+  // The lining inside: plum with small gold stars, seen once the flap is up
+  const lining = (x, y) => {
+    const row = Math.floor(y / 6), u = ((x + (row % 2) * 6) % 12) - 6, v = (y % 6) - 3;
+    return !u && !v ? "#ffd45e" : Math.abs(u) + Math.abs(v) === 1 ? "#8a5f9e" : "#4a2560";
+  };
+  paint($(".e-back"), (x, y) => (x < 2 || x > 93 || y > 59 ? "#a08a62" : y < 2 ? "#3a1b4d" : lining(x, y)));
   paint($(".e-front"), (x, y) => {
     const v = slope(x, 34);
     if (y < v) return;
@@ -63,6 +68,11 @@
     if (y > v) return;
     if (y > v - 1.4) return "#a38c60";
     return y < 4 ? stripe(x, y) : "#dcc89d";
+  });
+  const flapInside = () => paint($(".e-flap"), (x, y) => {
+    const v = slope(x, 36);
+    if (y > v) return;
+    return y > v - 1.4 ? "#a38c60" : y > v - 4 ? "#ead9b4" : y > v - 5 ? "#2f153f" : y < 1 ? "#3a1b4d" : lining(x, y + 3);
   });
   paint($(".e-letter"), (x, y) => {
     if (y % 6 === 2 && y > 6 && y < 48 && x > 7 && x < (y === 44 ? 40 : 76) && (x * 7 + y * 3) % 11 > 1) return "#8a7391";
@@ -229,8 +239,8 @@
       .to(".e-seal", { y: 48 * u, autoAlpha: 0, duration: 0.75, ease: "power2.in" }, "<")
       // flap swings up, then sits behind the letter
       .to(".e-flap", { scaleY: 0, duration: 0.22, ease: "power2.in" }, "twelve+=0.3")
-      .set(".e-flap", { zIndex: 0 })
-      .to(".e-flap", { scaleY: -1, duration: 0.3 })
+      .set(".e-flap", { zIndex: 0, onComplete: flapInside }, ">")
+      .to(".e-flap", { scaleY: -1, duration: 0.3 }, ">")
       .to(".e-letter", { y: -46 * u, duration: 0.85, ease: "power3.inOut" }, "-=0.16")
       .to(envelope, { y: innerHeight * 0.55, duration: 0.7, ease: "power2.in" }, "-=0.1")
       .to(".clock", { autoAlpha: 0, duration: 0.4 }, "<")
