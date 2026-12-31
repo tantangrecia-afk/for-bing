@@ -14,7 +14,7 @@ window.CAST_COLORS = {
   ],
   his: { jacket: ["#3a3a58", "#9a9ac8", "#24243a"], hair: ["#1f1720", "#5a4658", "#140e15"], skin: ["#c98f63", "#e6b488", "#a26c47"] },
   hers: { jacket: ["#6b3f6e", "#d9a6d6", "#46294a"], hair: ["#16131f", "#565070", "#0c0a13"], skin: ["#f2cdb4", "#ffe6d4", "#d3a288"] },
-  dog: { coat: ["#f3ece2", "#ffffff", "#cbbfb6"], patch: ["#a9734c", "#d29b6c", "#7d5238"], ear: ["#7d5a48", "#a9734c", "#5a3f38"], tip: ["#2f262c", "#4a3b40", "#1c161b"], scarf: ["#e0708a", "#f59bb0", "#b04a66"] },
+  dog: { coat: ["#f3ece2", "#ffffff", "#cbbfb6"], patch: ["#a9734c", "#d29b6c", "#7d5238"], ear: ["#c39a78", "#97705a", "#6e4f45", "#59423d", "#443338"], scarf: ["#e0708a", "#f59bb0", "#b04a66"] },
 };
 
 window.Cast = (() => {
@@ -347,7 +347,7 @@ window.Cast = (() => {
   // Small, and seen from behind like the two of you: white tuft, long ears that
   // fade to black, brown back, white paws and the knot of a pink bandana
   function dog({ wag, tilt }) {
-    const s = sprite(-3, 17, 21), { coat, patch, ear, tip, scarf } = C.dog;
+    const s = sprite(-3, 17, 21), { coat, patch, ear, scarf } = C.dog;
     s.disc(7, -5, 5, 4, patch);
     s.disc(2.5, -1.5, 1.8, 1.4, coat); s.disc(11.5, -1.5, 1.8, 1.4, coat);
     s.line([2, -4], [2, -3], coat[0]); s.line([12, -4], [12, -3], coat[0]);
@@ -363,10 +363,9 @@ window.Cast = (() => {
     s.poly([[x - 2, y - 3], [x + 2, y - 3], [x + 1, y + 1], [x - 1, y + 1]], coat);
     s.line([x - 2, y - 3], [x - 3, y - 5], coat[0]); s.line([x, y - 3], [x, y - 6], coat[1]); s.line([x + 2, y - 3], [x + 3, y - 5], coat[0]);
     s.set(x - 1, y - 4, coat[1]); s.set(x + 1, y - 4, coat[1]);
-    for (const d of [-1, 1]) {
-      s.disc(x + d * 4.5, y + 1, 1.2, 3, ear);
-      s.disc(x + d * 5, y + 4, 1.1, 1.4, tip);
-    }
+    // Long silky ears: light brown where they start, wider lower down, dark at the rounded ends
+    const EAR = ["..01", ".011", ".012", "0112", "0112", "0122", "1223", "2334", ".34."];
+    for (const d of [-1, 1]) EAR.forEach((row, n) => [...row].forEach((c, i) => { if (c !== ".") s.set(x + d * (7 - i), y - 2 + n, ear[c]); }));
     return s.done();
   }
 
