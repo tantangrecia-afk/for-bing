@@ -602,7 +602,7 @@
     return out;
   });
 
-  /* ---------- The end: 2027 three times, fifteen seconds apart, the others in between and after ---------- */
+  /* ---------- The end: 2027 three times, twenty seconds apart, the others in between and after ---------- */
   let atEnd = false, years = [];
   const watchEnd = () => {
     if (story.hidden) return;
@@ -610,7 +610,7 @@
     if (!atEnd && left < 40) {
       atEnd = true;
       Scene.rest(5.5);
-      years = [0, 15000, 30000].flatMap((ms) => [
+      years = [0, 20000, 40000].flatMap((ms) => [
         setTimeout(() => Scene.rest(8.5), ms - 2700), // the others stop, so 2027 has the sky to itself
         setTimeout(() => Scene.yearInMiddle(), ms + 300),
       ]);
