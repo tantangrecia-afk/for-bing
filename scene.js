@@ -201,26 +201,24 @@
         px(x, y, 1, 1, crack > 1.15 ? "#5a4d95" : crack < -1.05 ? "#251f48" : "#352d62");
       }
     }
-    // Lanterns set among the rocks, warming the stone around them
-    for (const d of [-16, 16, 37]) {
-      const x = tx + d, y = rim[d] - 5;
-      if (x > W - 3) continue;
-      for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) {
-        const k = (BAYER[(((y + j) % 4) + 4) % 4 * 4 + (((x + i) % 4) + 4) % 4] + 0.5) / 16;
-        if (1 - Math.hypot(i, j) / 8 > k) px(x + i, y + j, 1, 1, Math.hypot(i, j) < 3.5 ? "#a8654f" : "#6b4468");
+    // Ridges of the mountain climbing the walls, tallest where the towers stand
+    const RIDGES = [[-35, 15, 5], [-23, 9, 4], [-13, 27, 3.4], [0, 13, 4], [13, 22, 3.4], [23, 10, 4], [35, 25, 3.8], [50, 30, 5]];
+    for (let x = tx - 35; x < Math.min(W, tx + 50); x++) {
+      const d = x - tx;
+      let up = 0, side = 0;
+      for (const [c, tall, wide] of RIDGES) { const h = tall * Math.exp(-Math.abs(d - c) / wide); if (h > up) { up = h; side = d - c; } }
+      const top = Math.round(rim[d] - up - chip() * 1.6);
+      for (let y = top; y < rim[d] + 5; y++) {
+        const deep = (y - top) / 16, k = (BAYER[((y % 4) + 4) % 4 * 4 + ((x % 4) + 4) % 4] + 0.5) / 16;
+        if (deep > k + 0.35 && y > rim[d] - 3) continue; // the ridge settles into the cliff below it
+        px(x, y, 1, 1, side < 0 ? (y - top < 2 ? "#7566ac" : deep < k ? "#4d4184" : "#3c336b") : y - top < 1 ? "#4d4184" : deep < k ? "#272050" : "#322a5d");
       }
-      px(x, y + 2, 1, 4, "#1a1530"); px(x - 1, y - 2, 3, 4, "#ffb347"); px(x, y - 1, 1, 2, "#fff0b8"); px(x - 1, y - 3, 3, 1, "#1a1530");
     }
-    // Ivy up the walls, with a few roses
-    for (const [d, tall] of [[-22, 9], [-12, 24], [13, 15], [31, 19], [47, 13]]) {
-      const x0 = tx + d;
-      for (let i = 0; i < tall; i++) {
-        const x = Math.round(x0 + Math.sin(i / 3 + d) * 1.3), y = rim[d] - i, wide = i < tall * 0.45 ? 2 : 1;
-        px(x, y, 1, 1, "#2b4a48");
-        if (chip() > 0.3) px(x - wide, y, wide, 1, chip() > 0.5 ? "#4a7260" : "#335550");
-        if (chip() > 0.45) px(x + 1, y, wide, 1, chip() > 0.5 ? "#4a7260" : "#335550");
-        if (i % 9 === 5) { px(x + (i % 4 ? 1 : -2), y, 2, 2, "#b8405f"); px(x + (i % 4 ? 1 : -2), y, 1, 1, "#ee7f98"); }
-      }
+    // Rooms cut into the cliff, with their lights on
+    for (const [d, low] of [[-26, 10], [-7, 14], [8, 9], [27, 13]]) {
+      const x = tx + d, y = rim[d] + low;
+      if (x > W - 4) continue;
+      px(x - 1, y - 1, 4, 6, "#1e1a3a"); px(x, y - 2, 2, 1, "#1e1a3a"); px(x, y, 2, 4, GLOW); px(x, y + 1, 1, 3, "#ffe9a8"); px(x - 1, y + 5, 4, 1, "#5a4d95");
     }
 
     // The wards: two thin arcs of magic over the valley
