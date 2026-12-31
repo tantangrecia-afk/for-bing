@@ -181,6 +181,21 @@
     }
     fires.push([tx - 35, deck - 6]);
 
+    // Broken rock climbing over the foot of the walls, so the citadel rises out of its mountain
+    const foot = Math.round(V * 0.7), chip = seeded(31);
+    let jag = 0, hold = 0;
+    for (let x = tx - 35; x < Math.min(W, tx + 50); x++) {
+      const d = x - tx;
+      if (--hold < 0) { jag = Math.round(chip() * 4); hold = 1 + chip() * 3; }
+      const top = Math.round(Math.max(deck + 6, foot - Math.max(0, -22 - d) * 1.1 - Math.max(0, d - 38) * 0.7 - Math.abs(Math.sin(d / 8.5 + 0.6)) * 6) + jag);
+      if (chip() > 0.35) px(x, top - 1, 1, 1, DARK); // shade where stone meets rock
+      px(x, top, 1, 1, "#5a4d95");
+      for (let y = top + 1; y < V * 0.735; y++) {
+        const crack = Math.sin(x / 3.1 + Math.sin(y / 9) * 2.2) + Math.sin(y / 5 + x / 7) * 0.6;
+        px(x, y, 1, 1, crack > 1.15 ? "#5a4d95" : crack < -1.05 ? "#251f48" : "#352d62");
+      }
+    }
+
     // The wards: two thin arcs of magic over the valley
     wards = [];
     for (const [k, n] of [[0.72, 90], [0.79, 100]]) for (let i = 0; i <= n; i++) {
