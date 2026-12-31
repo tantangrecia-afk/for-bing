@@ -473,14 +473,15 @@
       r.t += dt / 0.75;
       if (r.t >= 1.9) return false;
       if (r.t >= 1 && r.then) { r.then(); r.then = null; }
-      const n = r.cold ? 90 : 26;
+      const n = r.cold ? 90 : 110;
       for (let j = 0; j < n; j++) {
-        const i = (j / n) * 26, q = r.t - i * (r.cold ? 0.034 : 0.022);
+        const i = (j / n) * 26, q = r.t - i * 0.034;
         if (q < 0 || q > 1) continue;
-        const e = 1 - (1 - q) ** 2, spread = r.cold ? 1.5 : 1 + (i / 26) * 5; // his is a tight blue beam
+        const e = 1 - (1 - q) ** 2, spread = r.cold ? 1.5 : 1.5 + (i / 26) * 5.5; // his is a tight blue beam, hers a flame that opens up
         const x = r.fx + (r.x - r.fx) * q + (Math.random() - 0.5) * spread, y = r.fy + (r.y - r.fy) * e + (Math.random() - 0.5) * spread;
-        ctx.fillStyle = r.cold ? (i < 9 ? "#e9fcff" : i < 18 ? "#54cdff" : "#2a63c9") : i < 5 ? "#fff3d6" : i < 12 ? "#ffd45e" : i < 19 ? "#ff8a3c" : "#a14a8c";
-        ctx.fillRect(x | 0, y | 0, i < 14 ? 2 : 1, i < 14 ? 2 : 1);
+        ctx.fillStyle = r.cold ? (i < 9 ? "#e9fcff" : i < 18 ? "#54cdff" : "#2a63c9") : i < 7 ? "#fff3d6" : i < 14 ? "#ffd45e" : i < 21 ? "#ff8a3c" : "#d0568f";
+        const big = i < (r.cold ? 14 : 20) ? 2 : 1;
+        ctx.fillRect(x | 0, y | 0, big, big);
       }
       return true;
     });

@@ -193,6 +193,7 @@ window.Cast = (() => {
     if (roar) {
       s.poly([[42, -55 + y], [56, -53 + y], [53, -46 + y], [43, -50 + y]], "#8e2f3c");
       s.poly([[41, -51 + y], [53, -46 + y], [51, -43 + y], [42, -47 + y]], body);
+      s.line([46, -53 + y], [54, -50 + y], "#ff8a3c"); s.line([48, -51 + y], [54, -49 + y], "#ffd45e"); // fire in her throat
       for (const x of [47, 50]) s.set(x, -49 + y, "#ffffff");
     }
     s.disc(42, -56 + y, 5.4, 4.6, body);
