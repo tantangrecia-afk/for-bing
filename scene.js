@@ -184,15 +184,40 @@
     // Broken rock climbing over the foot of the walls, so the citadel rises out of its mountain
     const foot = Math.round(V * 0.7), chip = seeded(31);
     let jag = 0, hold = 0;
+    const rim = {};
     for (let x = tx - 35; x < Math.min(W, tx + 50); x++) {
       const d = x - tx;
       if (--hold < 0) { jag = Math.round(chip() * 4); hold = 1 + chip() * 3; }
       const top = Math.round(Math.max(deck + 6, foot - Math.max(0, -22 - d) * 1.1 - Math.max(0, d - 38) * 0.7 - Math.abs(Math.sin(d / 8.5 + 0.6)) * 6) + jag);
+      rim[d] = top;
       if (chip() > 0.35) px(x, top - 1, 1, 1, DARK); // shade where stone meets rock
       px(x, top, 1, 1, "#5a4d95");
       for (let y = top + 1; y < V * 0.735; y++) {
         const crack = Math.sin(x / 3.1 + Math.sin(y / 9) * 2.2) + Math.sin(y / 5 + x / 7) * 0.6;
         px(x, y, 1, 1, crack > 1.15 ? "#5a4d95" : crack < -1.05 ? "#251f48" : "#352d62");
+      }
+    }
+    // Lanterns set among the rocks, warming the stone around them
+    for (const d of [-16, 16, 37]) {
+      const x = tx + d, y = rim[d] - 5;
+      if (x > W - 3) continue;
+      for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) {
+        const k = (BAYER[(((y + j) % 4) + 4) % 4 * 4 + (((x + i) % 4) + 4) % 4] + 0.5) / 16;
+        if (1 - Math.hypot(i, j) / 8 > k) px(x + i, y + j, 1, 1, Math.hypot(i, j) < 3.5 ? "#a8654f" : "#6b4468");
+      }
+      px(x, y + 2, 1, 4, "#1a1530"); px(x - 1, y - 2, 3, 4, "#ffb347"); px(x, y - 1, 1, 2, "#fff0b8"); px(x - 1, y - 3, 3, 1, "#1a1530");
+    }
+    // Moss on the edge of the rock
+    for (const d in rim) if (chip() > 0.42) { px(tx + +d, rim[d], 1, 1, "#4a7260"); if (chip() > 0.5) px(tx + +d, rim[d] + 1, 1, 1 + chip() * 2, "#335550"); }
+    // Ivy up the walls, with a few roses
+    for (const [d, tall] of [[-22, 9], [-12, 24], [13, 15], [31, 19], [47, 13]]) {
+      const x0 = tx + d;
+      for (let i = 0; i < tall; i++) {
+        const x = Math.round(x0 + Math.sin(i / 3 + d) * 1.3), y = rim[d] - i, wide = i < tall * 0.45 ? 2 : 1;
+        px(x, y, 1, 1, "#2b4a48");
+        if (chip() > 0.3) px(x - wide, y, wide, 1, chip() > 0.5 ? "#4a7260" : "#335550");
+        if (chip() > 0.45) px(x + 1, y, wide, 1, chip() > 0.5 ? "#4a7260" : "#335550");
+        if (i % 9 === 5) { px(x + (i % 4 ? 1 : -2), y, 2, 2, "#b8405f"); px(x + (i % 4 ? 1 : -2), y, 1, 1, "#ee7f98"); }
       }
     }
 
