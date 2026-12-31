@@ -233,11 +233,16 @@ window.Cast = (() => {
     s.limb([[20, -14], [2, -8], [-16, 1], [-27, -9 - tail]], 12, 1.2, body);
     // Far leg and far arm
     s.disc(38, -13, 8, 10, body[2]); s.poly([[33, -9], [45, -9], [47, -3], [52, 0], [34, 0]], body[2]);
-    s.limb([[46, -44], [51, -43], [54, -39], [57, -43]], 3, 1.6, body[2]);
+    const far = "#262a31"; // its own shade, so the straps leave this arm alone
+    s.limb([[44, -45], [48, -42], [52, -43], [57, -47]], 3, 1.6, far);
+    const hand = (rows, x, y, ink) => rows.forEach((row, n) => [...row].forEach((c, i) => { if (c !== ".") s.set(x + i, y + n, ink[c]); }));
+    hand([".HHH..", "HHHHCC", "HHHH..", "HHHHCC", ".HH...", "..CC.."], 56, -50, { H: far, C: "#a39a88" });
     // Barrel chest, belly plates, bull neck
     s.limb([[24, -18], [26, -32], [30, -42], [34, -52]], 17, 11, body);
     s.limb([[35, -13], [41, -26], [41, -38], [39, -49]], 8, 5, belly);
-    for (let i = 0; i < 9; i++) s.line([33 + i * 0.5, -10 - i * 4.4], [48 - i * 0.2, -12 - i * 4.4], belly[2]);
+    s.only = [belly]; // the plates stop where the belly does
+    for (let i = 0; i < 9; i++) { s.line([30, -11 - i * 4.4], [40, -10 - i * 4.4], belly[2]); s.line([41, -10 - i * 4.4], [54, -12 - i * 4.4], belly[2]); }
+    s.only = null;
     s.limb([[33, -48], [35, -56], [38, -61], [42, -64 + y]], 11, 6.6, body);
     // Thigh and foot
     s.disc(23, -15, 14, 14, body);
@@ -268,7 +273,7 @@ window.Cast = (() => {
     else { s.set(46, -65 + y, k.eye); s.set(47, -65 + y, k.eye); s.set(48, -65 + y, "#14100c"); }
     s.set(55, -66 + y, body[2]); s.set(52, -64 + y, body[2]); s.set(53, -64 + y, body[2]);
     if (roar) for (const x of [47, 50, 53, 55]) { s.set(x, -60 + y, "#ffffff"); s.set(x, -59 + y, "#ffffff"); }
-    else { s.line([44, -60 + y], [56, -60 + y], body[2]); for (const x of [48, 51, 54]) s.set(x, -59 + y, "#ffffff"); }
+    else { s.line([44, -60 + y], [56, -60 + y], body[2]); for (const x of [46, 48, 50, 52, 54]) s.set(x, -59 + y, "#ffffff"); }
     for (const i of [0, 1, 2]) s.line([38 - i * 2, -58 + i], [39 - i * 2, -54 + i], body[2]);
 
     saddle(s, C.hisSaddle, k, {
@@ -278,10 +283,11 @@ window.Cast = (() => {
       straps: [[[31, -54], [38, -46], [48, -49]], [[23, -38], [30, -26], [50, -30]]],
       stirrup: [28, -41],
     });
-    // Near arm
-    s.limb([[36, -44], [43, -38], [48, -36], [51, -41]], 4.4, 2.2, body);
-    s.line([37, -39], [44, -34], body[2]);
-    for (const [x, v] of [[50, -44], [52, -44], [54, -42]]) { s.set(x, v, claw); s.set(x, v - 1, claw); }
+    // Near arm: shoulder, elbow, then a hand with three clawed fingers
+    s.limb([[35, -45], [36, -35], [44, -33], [51, -38]], 4.8, 2.3, body);
+    s.line([32, -38], [36, -33], body[2]); s.line([37, -32], [43, -31], body[2]);
+    s.line([39, -43], [43, -39], body[2]); s.line([44, -39], [49, -41], body[1]);
+    hand([".LLL....", "LHHHHCC.", "HHHHD..C", "HHHHHCC.", "DHHHD..C", ".DHHCC..", "..DD..C."], 50, -42, { L: body[1], H: body[0], D: body[2], C: claw });
     return s.done();
   }
 
