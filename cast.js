@@ -323,9 +323,18 @@ window.Cast = (() => {
     s.poly([[14, -18 + d], [24, -18 + d], [26, -9 + d], [26, -3 + d], [17, -3 + d], [15, -11 + d]], b.hair);
     for (const [x, y, n] of [[17, -14, 7], [20, -15, 9], [23, -13, 6]]) s.line([x, y + d], [x + 1, y + n + d], b.hair[1]);
     for (const [x, y] of [[16, -21], [17, -22], [18, -22]]) s.set(x, y + d, b.hair[1]);
-    // your arm around her
-    s.line([13, -12 + d], [24, -8 + d], a.jacket[1]); s.line([13, -11 + d], [24, -7 + d], a.jacket[0]); s.line([13, -10 + d], [24, -6 + d], a.jacket[2]);
-    s.set(25, -8 + d, a.skin[1]); s.set(26, -8 + d, a.skin[1]); s.set(25, -7 + d, a.skin[0]); s.set(26, -7 + d, a.skin[0]); s.set(27, -7 + d, a.skin[0]);
+    // your arm around her, hand on her shoulder: L lit edge, J sleeve, D fold and cuff, S s k skin
+    const ARM = [
+      "LL................",
+      "JJLLL.............",
+      "JJJJJLLL......SS..",
+      "JJJJJJJJLLLLLDSsSs",
+      "DJJJJJJJJJJJJDsSsS",
+      ".DJJJJJJJJJJJDsksk",
+      "..DDJJJJJJJJDD.k.k",
+      "....DDDDDDDD......",
+    ], CLOTH = { L: a.jacket[1], J: a.jacket[0], D: a.jacket[2], S: a.skin[1], s: a.skin[0], k: a.skin[2] };
+    ARM.forEach((row, n) => [...row].forEach((c, x) => { if (c !== ".") s.set(x + 12, n - 13 + d, CLOTH[c]); }));
     return s.done();
   }
 

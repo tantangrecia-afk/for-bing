@@ -4,13 +4,53 @@
   const ctx = canvas.getContext("2d");
   const probe = document.getElementById("probe"); // 100svh tall: the part Safari always shows
   const calm = { matches: false }; // set to true to hold the scene still
-  const back = document.createElement("canvas"), front = document.createElement("canvas"); // front: citadel and everything nearer
+  const back = document.createElement("canvas"), hills = document.createElement("canvas"), front = document.createElement("canvas"); // back: sky and moon. front: citadel and everything nearer
 
   const SKY = ["#0a0d20", "#14173a", "#251f55", "#40357a", "#674f96", "#a06f9f", "#e8a67c"];
   const SPARK = ["#ffd45e", "#ff9a4d", "#b79bff", "#fff3d6", "#ff6b5a"];
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-  let W, H, V, S, fires = [], motes = [], wards = [], walk = null, tower, ledge, group, bolt = null, nextBolt = 3, flock = [], nextFlock = 2, roar = [0, 0], stars = [], bursts = [], rockets = [], show = false, nextAuto = 0;
+  let W, H, V, S, fires = [], motes = [], wards = [], walk = null, tower, ledge, group, flock = [], nextFlock = 2, roar = [0, 0], stars = [], bursts = [], rockets = [], show = false, nextAuto = 0;
+
+  // Cloud shapes, built from round puffs: [across, up, size]. The base is flat and thins out into mist.
+  const CLOUDS = {
+    heap: [[12, 5, 8], [25, 9, 12], [40, 14, 15], [56, 8, 12], [69, 4, 8]],
+    bank: [[8, 3, 6], [22, 6, 9], [38, 5, 8], [54, 9, 11], [72, 6, 9], [89, 8, 10], [106, 4, 8], [119, 2, 5]],
+    tower: [[9, 4, 8], [22, 10, 11], [33, 20, 11], [42, 11, 12], [55, 4, 9]],
+    twins: [[9, 5, 8], [20, 9, 10], [32, 4, 7], [47, 3, 6], [59, 8, 10], [71, 4, 8]],
+    small: [[7, 3, 6], [17, 6, 8], [28, 3, 6]],
+    wisp: [[8, 3, 4], [15, 4, 5], [23, 4, 6], [32, 5, 6], [41, 4, 7], [51, 5, 6], [60, 4, 6], [68, 4, 5], [75, 3, 4]],
+  };
+  // Far clouds are dark and slow, near ones pale and a little quicker: [body, edge, shade]
+  const TONES = [["#2a245c", "#4a3f86", "#241e50"], ["#3a3170", "#6a5ba6", "#322a63"], ["#4b3f83", "#8572ba", "#403573"]];
+  let clouds = [];
+  function drawCloud(shape, k, flip, [body, edge, shade]) {
+    const puffs = CLOUDS[shape].map(([x, up, size]) => [x * k, up * k, size * k]);
+    const w = Math.ceil(Math.max(...puffs.map((p) => p[0] + p[2]))) + 2, up = Math.ceil(Math.max(...puffs.map((p) => p[1] + p[2]))), low = Math.max(3, Math.round(6 * k));
+    const art = document.createElement("canvas"), g = art.getContext("2d");
+    art.width = w; art.height = up + low + 1;
+    const puff = (x, y) => { let best = 0; for (const p of puffs) { const d = 1 - Math.hypot(x - p[0], (up - y - p[1]) * 1.12) / p[2]; if (d > best) best = d; } return best; };
+    for (let x = 0; x < w; x++) for (let y = 0; y < art.height; y++) {
+      const d = puff(x, Math.min(y, up)), k2 = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+      if (!d || (y > up - low && (y - up + low) / (low * 2) > k2 * (0.6 + d))) continue;
+      const rim = !puff(x, y - 1) || !puff(x - 1, y - 1);
+      g.fillStyle = rim ? edge : !puff(x, y - 3) && k2 > 0.5 ? edge : (y / up) > 0.45 + k2 * 0.5 ? shade : body;
+      g.fillRect(flip ? w - 1 - x : x, y, 1, 1);
+    }
+    return art;
+  }
+  function makeClouds() {
+    const r = seeded(77), k = V / 372;
+    clouds = [];
+    // [how far, height in the sky, speed, shapes]
+    for (const [far, high, speed, shapes] of [[0, 0.3, 0.9, ["wisp", "bank", "small", "twins"]], [1, 0.41, 1.5, ["heap", "small", "bank", "tower"]], [2, 0.5, 2.2, ["bank", "twins", "heap", "bank"]]]) {
+      const gap = 125 * k, n = Math.max(2, Math.ceil(W / gap));
+      for (let i = 0; i < n; i++) {
+        const art = drawCloud(shapes[i % shapes.length], k * (0.85 + r() * 0.35), r() > 0.5, TONES[far]);
+        clouds.push({ art, x: (i + r() * 0.45 + far * 0.3) * ((W + gap) / n) - gap * 0.6, y: Math.round(V * (high + (r() - 0.5) * 0.05)) - art.height, v: speed * (0.85 + r() * 0.3) });
+      }
+    }
+  }
 
   // Same city every time
   const seeded = (seed) => () => {
@@ -27,8 +67,8 @@
     W = Math.ceil(w / S);
     H = Math.ceil(total / S);
     V = Math.floor(visible / S);
-    canvas.width = back.width = front.width = W;
-    canvas.height = back.height = front.height = H;
+    canvas.width = back.width = hills.width = front.width = W;
+    canvas.height = back.height = hills.height = front.height = H;
     let g = back.getContext("2d");
     const r = seeded(2027);
     const px = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, a | 0, b | 0); };
@@ -57,18 +97,9 @@
     }
     stars = stars.filter((s) => Math.hypot(s.x - mx, s.y - my) > mr + 6);
 
-    // Storm banks rolling in over the peaks
-    const cloud = (cx, cy, w, h, color, lit) => {
-      for (let x = Math.floor(cx - w / 2); x < cx + w / 2; x++) {
-        const e = 1 - ((x - cx) / (w / 2)) ** 2, bump = 0.55 + 0.28 * Math.abs(Math.sin(x / 9 + cy)) + 0.17 * Math.abs(Math.sin(x / 4.3 + cx));
-        const top = Math.round(cy - h * e * bump), low = Math.round(cy + h * 0.45 * e);
-        for (let y = top; y < low; y++) if ((y - cy) / (h * 0.45) < (BAYER[((y % 4) + 4) % 4 * 4 + ((x % 4) + 4) % 4] + 0.5) / 16 || y < cy) px(x, y, 1, 1, y < top + 2 ? lit : y < top + 5 && (x + y) % 2 ? lit : color);
-      }
-    };
-    cloud(W * 0.06, V * 0.36, W * 0.62, V * 0.07, "#2a245c", "#4d4189");
-    cloud(W * 0.98, V * 0.47, W * 0.6, V * 0.07, "#3a3170", "#6a5ba6");
-    cloud(W * 0.45, V * 0.5, W * 0.7, V * 0.05, "#4b3f83", "#7f6bb3");
+    makeClouds();
 
+    g = hills.getContext("2d");
     // Two mountain ranges, the far one with snow
     const range = (base, tall, step, color, lit, snow) => {
       let x = -step, peaks = [];
@@ -374,6 +405,13 @@
     }
     ctx.globalAlpha = 1;
 
+    for (const c of clouds) {
+      if (!calm.matches) c.x += c.v * dt;
+      if (c.x > W + 8) c.x = -c.art.width - 8 - Math.random() * 30;
+      ctx.drawImage(c.art, Math.round(c.x), c.y);
+    }
+    ctx.drawImage(hills, 0, 0);
+
     // Dragons crossing the sky, at three distances. The far ones pass behind the citadel.
     if (!calm.matches) {
       if (!flock.length && nextFlock > 1.9) for (let i = 0; i < 4; i++) sendFlock(i < 3 ? 0 : 1, true);
@@ -424,23 +462,6 @@
     if (show && !calm.matches && (nextAuto -= dt) < 0) {
       nextAuto = 3.2 + Math.random() * 2.6;
       W > V && Math.random() > 0.8 ? api.heart(0.52 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.12) : api.pop(0.17 + Math.random() * (W > V ? 0.42 : 0.25), document.getElementById("story").hidden && W < V ? 0.28 + Math.random() * 0.06 : 0.1 + Math.random() * 0.3); // at first, between the countdown and the envelope
-    }
-
-    // Far-off lightning, drawn as a thin line and never as a flash
-    if (!calm.matches && (nextBolt -= dt) < 0) {
-      nextBolt = 4 + Math.random() * 6;
-      let x = W * (0.08 + Math.random() * 0.55), y = V * (0.12 + Math.random() * 0.1);
-      const pts = [];
-      while (y < V * 0.56) { const nx = x + (Math.random() - 0.5) * 16, ny = y + 5 + Math.random() * 9; pts.push([x, y, nx, ny]); if (Math.random() > 0.72) pts.push([nx, ny, nx + (Math.random() - 0.5) * 26, ny + 12]); x = nx; y = ny; }
-      bolt = { pts, t: 0 };
-    }
-    if (bolt) {
-      bolt.t += dt;
-      ctx.globalAlpha = Math.max(0, 0.85 - bolt.t * 1.5);
-      ctx.fillStyle = "#cdb8ff";
-      for (const [x1, y1, x2, y2] of bolt.pts) { const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)); for (let i = 0; i <= n; i++) ctx.fillRect((x1 + ((x2 - x1) * i) / n) | 0, (y1 + ((y2 - y1) * i) / n) | 0, 1, 1); }
-      ctx.globalAlpha = 1;
-      if (bolt.t > 0.6) bolt = null;
     }
 
     fly(1); fly(2);
