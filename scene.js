@@ -305,11 +305,12 @@
       bits: shape.map(([dx, dy, own, g = 0]) => ({ dx, dy, g, c: own || color || SPARK[(Math.random() * SPARK.length) | 0], off: Math.random() * 0.5 })),
     });
   }
+  let turn = 0; // her dragon goes first
   function send(x, y, then, both) {
     if (calm.matches) return then();
-    // One breath from the nearer of the two, or both at once
+    // The two take turns, or breathe together for a heart
     const m = Cast.mouths.map(([a, b]) => [group + a, ledge + b]);
-    const who = both ? [0, 1] : [Math.abs(m[0][0] - x) < Math.abs(m[1][0] - x) ? 0 : 1];
+    const who = both ? [0, 1] : [(turn = 1 - turn)];
     who.forEach((w, i) => {
       roar[w] = 1.1;
       rockets.push({ x, y, fx: m[w][0], fy: m[w][1], cold: w === 0, t: 0, then: i ? null : then });
