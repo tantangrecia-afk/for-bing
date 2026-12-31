@@ -207,6 +207,7 @@
 
   /* ---------- Opening ---------- */
   let opening = false;
+  Scene.setShow(true); // fireworks from the very first screen
   envelope.addEventListener("click", () => {
     if (opening) return;
     opening = true;

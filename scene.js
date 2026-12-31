@@ -403,7 +403,7 @@
 
     if (show && !calm.matches && (nextAuto -= dt) < 0) {
       nextAuto = 3.2 + Math.random() * 2.6;
-      W > V && Math.random() > 0.8 ? api.heart(0.52 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.12) : api.pop(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.3);
+      W > V && Math.random() > 0.8 ? api.heart(0.52 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.12) : api.pop(0.15 + Math.random() * 0.7, 0.1 + Math.random() * (document.getElementById("story").hidden ? 0.18 : 0.3)); // above the envelope at first
     }
 
     // Far-off lightning, drawn as a thin line and never as a flash
