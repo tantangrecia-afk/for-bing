@@ -290,11 +290,10 @@
         el.classList.add("on");
         const end = !el.nextSibling;
         wait += end ? 420 : /[.,!?]/.test(el.textContent) ? 170 : 34;
-        if (follow) goal = Math.max(goal, el.getBoundingClientRect().bottom + scrollY - innerHeight * 0.68);
+        if (follow) goal = Math.max(goal, el.getBoundingClientRect().bottom + scrollY - innerHeight * 0.78);
       }
       if (follow && goal > view) {
-        if (!lessMotion) view += (goal - view) * (1 - Math.exp(-dt / 450));
-        else if (goal - view > innerHeight * 0.2) view = goal + innerHeight * 0.3; // a page turn instead of a glide
+        view += Math.min((goal - view) * (1 - Math.exp(-dt / 700)), Math.min(dt, 34) * 0.09); // a slow glide, never a jump
         if (Math.abs(view - scrollY) >= 1) scrollTo(0, view);
       }
       if (at < letters.length) writing = requestAnimationFrame(step);
