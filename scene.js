@@ -42,8 +42,8 @@
   function makeClouds() {
     const r = seeded(77), k = V / 372;
     clouds = [];
-    // [how far, height in the sky, speed, shapes]
-    for (const [far, high, speed, shapes] of [[0, 0.3, 0.9, ["wisp", "bank", "small", "twins"]], [1, 0.41, 1.5, ["heap", "small", "bank", "tower"]], [2, 0.5, 2.2, ["bank", "twins", "heap", "bank"]]]) {
+    // [how far, height in the sky, speed, shapes]. Keep the speed far below the slowest dragon (2).
+    for (const [far, high, speed, shapes] of [[0, 0.3, 0.15, ["wisp", "bank", "small", "twins"]], [1, 0.41, 0.25, ["heap", "small", "bank", "tower"]], [2, 0.5, 0.4, ["bank", "twins", "heap", "bank"]]]) {
       const gap = 125 * k, n = Math.max(2, Math.ceil(W / gap));
       for (let i = 0; i < n; i++) {
         const art = drawCloud(shapes[i % shapes.length], k * (0.85 + r() * 0.35), r() > 0.5, TONES[far]);
