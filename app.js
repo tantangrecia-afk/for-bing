@@ -277,14 +277,25 @@
 
   function startWords() {
     let last = performance.now(), wait = 0;
+    // The page follows the pen down the letter, until she scrolls by herself
+    let follow = true, view = scrollY, goal = view;
+    const letGo = () => { follow = false; };
+    for (const ev of ["wheel", "touchmove", "keydown", "mousedown"]) addEventListener(ev, letGo, { once: true, passive: true });
     const step = (t) => {
-      wait -= t - last;
+      const dt = t - last;
+      wait -= dt;
       last = t;
       while (wait <= 0 && at < letters.length) {
         const el = letters[at++];
         el.classList.add("on");
         const end = !el.nextSibling;
         wait += end ? 420 : /[.,!?]/.test(el.textContent) ? 170 : 34;
+        if (follow) goal = Math.max(goal, el.getBoundingClientRect().bottom + scrollY - innerHeight * 0.68);
+      }
+      if (follow && goal > view) {
+        if (!lessMotion) view += (goal - view) * (1 - Math.exp(-dt / 450));
+        else if (goal - view > innerHeight * 0.2) view = goal + innerHeight * 0.3; // a page turn instead of a glide
+        if (Math.abs(view - scrollY) >= 1) scrollTo(0, view);
       }
       if (at < letters.length) writing = requestAnimationFrame(step);
       else finishWords();
