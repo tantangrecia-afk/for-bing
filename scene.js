@@ -312,13 +312,14 @@
   const yearShape = (gap) => [..."2027"].flatMap((d, n) =>
     DIGIT[d].flatMap((row, y) => [...row].flatMap((on, x) => on === "1" ? [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]].map(([a, b]) => [(n * 6 + x + a - 11.5) * gap, (y + b - 3) * gap]) : [])));
 
-  // Firework designs. Each spark is [across, down, color, how much it droops]
+  // Firework designs. Each spark is [across, down, color, how much it droops, how long its streak of light lasts]
+  const STAY = 99; // the streak stays lit all the way from the middle
   const TWO = [["#ffd45e", "#ff6b5a"], ["#b79bff", "#fff3d6"], ["#7fdcff", "#b79bff"], ["#ff9ab0", "#ffd45e"], ["#9df0c0", "#fff3d6"]];
   const line = (n, f) => Array.from({ length: n }, (_, i) => f(i / n, i));
   const disc = (cx, cy, rad, n, c) => line(n, (_, i) => { const a = i * 2.4, d = rad * Math.sqrt((i + 0.5) / n); return [cx + Math.cos(a) * d, cy + Math.sin(a) * d, c]; });
   const FIREWORKS = {
-    classic: (R, a) => { const mix = Math.random() > 0.6; return line(54, () => { const w = Math.random() * 6.283, d = R * (0.35 + Math.random() * 0.65); return [Math.cos(w) * d, Math.sin(w) * d, mix ? SPARK[(Math.random() * SPARK.length) | 0] : a]; }); },
-    dahlia: (R, a, b) => line(14, (k) => line(7, (q) => { const d = R * (0.25 + q * 0.95); return [Math.cos(k * 6.283) * d, Math.sin(k * 6.283) * d, q > 0.6 ? b : a]; })).flat(),
+    classic: (R, a, b) => { const mix = Math.random() > 0.6; return line(66, () => { const w = Math.random() * 6.283, d = R * (0.3 + Math.sqrt(Math.random()) * 0.8); return [Math.cos(w) * d, Math.sin(w) * d, mix ? SPARK[(Math.random() * SPARK.length) | 0] : d < R * 0.62 ? b : a, 2, 0.5]; }); },
+    dahlia: (R, a, b) => { const half = Math.random() > 0.5; return line(44, (k, i) => { const w = k * 6.283, d = R * (i % 2 ? 1.15 : 0.8 + Math.random() * 0.2); return [Math.cos(w) * d, Math.sin(w) * d, (half ? Math.cos(w - 0.8) > 0 : i % 2) ? a : b, 2.5, STAY]; }); },
     planet: (R, a, b) => [...disc(0, 0, R * 0.52, 46, a), ...line(64, (q) => { const u = Math.cos(q * 6.283) * R * 1.15, v = Math.sin(q * 6.283) * R * 0.3; return [u * 0.94 + v * 0.34, v * 0.94 - u * 0.34, b]; })],
     star: (R, a, b) => [1, 0.55].flatMap((k, n) => line(n ? 40 : 70, (q) => {
       const s = q * 10, i = Math.floor(s), f = s - i, at = (j) => { const w = -1.571 + j * 0.6283, d = R * 1.1 * k * (j % 2 ? 0.45 : 1); return [Math.cos(w) * d, Math.sin(w) * d]; };
@@ -326,7 +327,7 @@
       return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, n ? b : a];
     })),
     flower: (R, a, b) => [...line(100, (q) => { const w = q * 6.283, d = R * (0.5 + 0.55 * Math.abs(Math.cos(w * 2.5))); return [Math.sin(w) * d, -Math.cos(w) * d, a]; }), ...disc(0, 0, R * 0.26, 18, b)],
-    willow: (R) => line(12, (k) => line(8, (q) => { const d = R * (0.2 + q); return [Math.cos(k * 6.283) * d, Math.sin(k * 6.283) * d * 0.8 - R * 0.2, q > 0.6 ? "#ff9a4d" : "#ffe08a", 0.5 + q * q * 4.5]; })).flat(),
+    willow: (R) => line(34, (k, i) => { const w = k * 6.283, d = R * (i % 2 ? 1.1 : 0.75); return [Math.cos(w) * d, Math.sin(w) * d * 0.85 - R * 0.2, i % 2 ? "#ff9a4d" : "#ffe08a", 7, STAY]; }),
     paw: (R) => [...disc(0, R * 0.38, R * 0.5, 52, "#fff3d6"), ...[[-0.78, -0.12], [-0.3, -0.62], [0.3, -0.62], [0.78, -0.12]].flatMap(([x, y]) => disc(x * R, y * R, R * 0.23, 15, "#ffb58a"))],
     rings: (R, a, b) => [[1.1, 52, a], [0.7, 34, b], [0.3, 14, a]].flatMap(([k, n, c]) => line(n, (q) => [Math.cos(q * 6.283) * R * k, Math.sin(q * 6.283) * R * k, c])),
   };
@@ -350,7 +351,7 @@
   function burst(x, y, shape, color, hold = 1.5) {
     bursts.push({
       x, y, t: 0, hold,
-      bits: shape.map(([dx, dy, own, g = 0]) => ({ dx, dy, g, c: own || color || SPARK[(Math.random() * SPARK.length) | 0] })),
+      bits: shape.map(([dx, dy, own, g = 0, tail = 0.16]) => ({ dx, dy, g, tail, c: own || color || SPARK[(Math.random() * SPARK.length) | 0] })),
     });
   }
   let turn = 0;
@@ -394,7 +395,7 @@
   const api = {
     // x and y are fractions of the visible screen
     pop(x, y, kind) {
-      send(x * W, y * V, () => burst(x * W, y * V, firework(kind, Math.min(Math.min(W, V) * 0.13, 34)), null, 1.9));
+      send(x * W, y * V, () => burst(x * W, y * V, firework(kind, Math.min(Math.min(W, V) * 0.13, 34)), null, 2.3));
     },
     heart(x = 0.5, y = 0.24, size = 0.2, color = "#ffc2c8") {
       send(x * W, y * V, () => burst(x * W, y * V, heartShape(Math.min(W, V * 0.8) * size), color, 2.6), true);
@@ -528,17 +529,39 @@
 
     bursts = bursts.filter((b) => {
       b.t += dt;
-      const open = calm.matches ? 1 : 1 - (1 - Math.min(b.t / 0.7, 1)) ** 3;
-      const late = Math.max(0, b.t - b.hold * 0.6);
-      // The whole shape dims as one: it sinks a little, its sparks shrink, and it melts into the sky
+      // A flash, then every spark shoots out fast, slows down and droops, drawing a streak of light behind it
+      const OPEN = 1, s = calm.matches ? OPEN : b.t, far = (q) => 1 - (1 - Math.min(Math.max(q, 0) / OPEN, 1)) ** 3;
+      const late = calm.matches ? 0 : Math.max(0, b.t - b.hold * 0.6), sink = late * late * 4;
+      // At the end the whole shape dims as one, and it melts into the sky
       const out = Math.min(1, Math.max(0, (b.t - b.hold + 0.5) / 1)), soft = 1 - out * out * (3 - 2 * out), size = out < 0.55 ? 2 : 1;
-      for (const p of b.bits) {
-        const x = Math.round(b.x + p.dx * open), y = Math.round(b.y + p.dy * open + (calm.matches ? 0 : late * late * 5 + p.g * b.t * b.t * 0.6));
-        ctx.globalAlpha = soft * soft;
-        ctx.fillStyle = "#2a1244"; ctx.fillRect(x + 1, y + 1, size, size); // so it shows in front of the moon
-        ctx.globalAlpha = soft;
-        ctx.fillStyle = b.t < 0.12 ? "#fff" : p.c;
-        ctx.fillRect(x, y, size, size);
+      if (b.t < 0.22 && !calm.matches) {
+        const r = Math.round(3 + b.t * 22);
+        for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+          const d = Math.hypot(x, y) / r;
+          if (d > 1 || (d > 0.45 && (BAYER[((y & 3) * 4) + (x & 3)] + 0.5) / 16 > (1.15 - d) * (1 - b.t / 0.3))) continue;
+          ctx.fillStyle = d < 0.45 ? "#fff" : "#ffe9b8"; ctx.fillRect(Math.round(b.x) + x, Math.round(b.y) + y, 1, 1);
+        }
+      }
+      const to = far(s);
+      for (const shade of [true, false]) for (const p of b.bits) {
+        const at = (o) => { const q = OPEN * (1 - Math.cbrt(1 - o)); return [Math.round(b.x + p.dx * o), Math.round(b.y + p.dy * o + p.g * q * q * 0.6 + sink)]; };
+        const start = p.tail === STAY ? 0 : p.tail > 0.3 ? Math.min(far(s - p.tail), to * 0.68) : calm.matches ? to : far(s - p.tail), fall = p.g * 0.6 * Math.max(0, s * s - OPEN);
+        const n = Math.ceil(Math.hypot(p.dx, p.dy) * (to - start));
+        if (shade) ctx.fillStyle = "#2a1244";
+        let px, py;
+        for (let i = 0; i < n; i++) {
+          const k = i / n, o = start + (to - start) * k, [x, y0] = at(o), y = Math.round(y0 + fall * o * o);
+          if (x === px && y === py) continue;
+          px = x; py = y;
+          if (shade && o < 0.25) continue; // the middle only glows
+          ctx.globalAlpha = soft * (shade ? soft * 0.45 : p.tail === STAY && o < 0.34 ? 0.9 : 0.35 + Math.ceil(k * 4) * 0.15);
+          if (!shade) ctx.fillStyle = p.tail === STAY && o < 0.34 ? "#fff3d6" : p.c;
+          ctx.fillRect(x + (shade ? 1 : 0), y + (shade ? 1 : 0), 1, 1);
+        }
+        const [x, y0] = at(to), y = Math.round(y0 + fall);
+        ctx.globalAlpha = shade ? soft * soft : soft;
+        if (!shade) ctx.fillStyle = b.t < 0.16 ? "#fff" : p.c;
+        ctx.fillRect(x + (shade ? 1 : 0), y + (shade ? 1 : 0), size, size);
       }
       ctx.globalAlpha = 1;
       return b.t < b.hold + 0.5;
