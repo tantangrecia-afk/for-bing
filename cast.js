@@ -25,6 +25,10 @@ window.Cast = (() => {
     const w = right - left + 1, h = up + 1, cell = new Array(w * h);
     const s = {
       set(x, y, m) { x = Math.round(x) - left; y = Math.round(y) + up; if (x >= 0 && y >= 0 && x < w && y < h && (!s.only || s.only.includes(cell[y * w + x]))) cell[y * w + x] = m; },
+      // Wipes whatever pokes out below m, column by column
+      wipeBelow(m, from, to) {
+        for (let x = from - left; x <= to - left; x++) for (let y = h - 1; y >= 0 && cell[y * w + x] !== m; y--) cell[y * w + x] = undefined;
+      },
       disc(cx, cy, rx, ry, m) {
         for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++)
           if (((x - cx) / (rx + 0.3)) ** 2 + ((y - cy) / (ry + 0.3)) ** 2 <= 1) s.set(x, y, m);
@@ -221,6 +225,7 @@ window.Cast = (() => {
     rows.forEach(([a, b, n, g], i) => leaf(a, b, n, g, i < lit ? glow : plate, i < lit ? glow[1] : plate[2]));
 
     s.limb([[20, -14], [2, -8], [-16, 1], [-27, -9 - tail]], 12, 1.2, body);
+    s.wipeBelow(body, -27, 5); // no fin showing under the tail
     // Far leg and far arm
     s.disc(38, -13, 8, 10, body[2]); s.poly([[33, -9], [45, -9], [47, -3], [52, 0], [34, 0]], body[2]);
     const far = "#262a31"; // its own shade, so the straps leave this arm alone
