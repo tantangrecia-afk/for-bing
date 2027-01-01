@@ -75,38 +75,6 @@ window.Cast = (() => {
   const RESTING = [[18, -25], [10, -60], [-16, -33], [-7, -22], [5, -16], [16, -15]];
   const RAISED = [[18, -25], [8, -75], [-24, -62], [-17, -43], [-5, -28], [13, -19]];
 
-  // A saddle that is worn: the blanket and straps only paint on the body, so they
-  // follow its outline, and the seat is built up from the line of the back.
-  function saddle(s, k, beast, { back: [a, b], blanket, flap, straps, stirrup }) {
-    const { leather, cloth, buckle } = k;
-    const n = Math.hypot(b[0] - a[0], b[1] - a[1]), al = [(b[0] - a[0]) / n, (b[1] - a[1]) / n], out = [al[1], -al[0]];
-    const at = (p, along, up) => [p[0] + al[0] * along + out[0] * up, p[1] + al[1] * along + out[1] * up];
-    s.only = [beast.body, beast.belly, ...beast.body, ...beast.belly, cloth[0], buckle, ...leather, leather];
-    // Straps bend around the chest and belly
-    for (const [p, c, q] of straps) for (let i = 0; i <= 60; i++) {
-      const f = i / 60, u = 1 - f;
-      const x = u * u * p[0] + 2 * u * f * c[0] + f * f * q[0], y = u * u * p[1] + 2 * u * f * c[1] + f * f * q[1];
-      s.set(x, y + 2, leather[2]); s.set(x, y + 1, leather[0]); s.set(x, y, leather[1]);
-    }
-    s.poly(blanket, buckle);
-    const mid = [0, 1].map((d) => blanket.reduce((v, p) => v + p[d], 0) / blanket.length);
-    s.poly(blanket.map((p) => [p[0] + (mid[0] - p[0]) * 0.14, p[1] + (mid[1] - p[1]) * 0.14]), cloth[0]);
-    s.poly(flap, leather[2]);
-    s.poly(flap.map((p) => [p[0] - 0.6, p[1] - 1]), leather[0]);
-    s.only = null;
-    // Seat, high back and front grip
-    s.poly([at(a, -1, -2), at(b, 1, -2), at(b, 1, 2), at(a, -1, 2)], leather);
-    s.poly([at(a, -2.5, -1), at(a, 1.5, -1), at(a, 0.5, 5.5), at(a, -3, 6)], leather);
-    s.poly([at(b, -1, -1), at(b, 2, -1), at(b, 2.4, 4.2), at(b, 0.4, 4.2)], leather);
-    s.line(at(a, 1, 0), at(b, -1, 0), leather[2]);
-    const g = at(b, 1.6, 4.4); s.set(g[0], g[1], buckle);
-    // Stirrup
-    const [x, y] = stirrup;
-    s.line([x, y], [x, y + 6], leather[2]);
-    for (const [dx, dy] of [[0, 7], [-1, 8], [1, 8], [-1, 9], [1, 9], [-1, 10], [0, 10], [1, 10]]) s.set(x + dx, y + dy, buckle);
-    for (const [p, c, q] of straps) s.set((p[0] + 2 * c[0] + q[0]) / 4, (p[1] + 2 * c[1] + q[1]) / 4 + 1, buckle);
-  }
-
   // The ones crossing the sky, facing right: long neck, horns, bat wings, spade tail
   const FLAP = [
     [[2, -40], [-18, -44], [-18, -33], [-11, -25]],
@@ -301,17 +269,51 @@ window.Cast = (() => {
     else { s.line([44, -60 + y], [56, -60 + y], body[2]); for (const x of [46, 48, 50, 52, 54]) s.set(x, -59 + y, "#ffffff"); }
     for (const i of [0, 1, 2]) s.line([38 - i * 2, -58 + i], [39 - i * 2, -54 + i], body[2]);
 
-    saddle(s, C.hisSaddle, k, {
-      back: [[18, -44], [25, -57]],
-      blanket: [[12, -42], [24, -62], [34, -55], [34, -43], [25, -36]],
-      flap: [[18, -45], [25, -57], [31, -52], [30, -43], [24, -40]],
-      straps: [[[31, -54], [38, -46], [48, -49]], [[23, -38], [30, -26], [50, -30]]],
-      stirrup: [28, -41],
-    });
-    // Near arm: shoulder, elbow, then a hand with three clawed fingers
-    s.limb([[35, -45], [36, -35], [44, -33], [51, -38]], 4.8, 2.3, body);
-    s.line([32, -38], [36, -33], body[2]); s.line([37, -32], [43, -31], body[2]);
-    s.line([39, -43], [43, -39], body[2]); s.line([44, -39], [49, -41], body[1]);
+    // His saddle: one whole piece behind the shoulder, leaning with the back.
+    // L lit leather, M leather, D its shadow, P blanket, G gold trim
+    const { leather, cloth, buckle } = C.hisSaddle, SEAT = { L: leather[1], M: leather[0], D: leather[2], P: cloth[0], G: buckle };
+    s.only = [body, belly, belly[2], body[2], "#4a5058"];
+    for (const [p, c, q] of [[[32, -54], [39, -51], [48, -50]], [[24, -39], [31, -28], [50, -30]]]) for (let i = 0; i <= 80; i++) {
+      const f = i / 80, u = 1 - f, sx = u * u * p[0] + 2 * u * f * c[0] + f * f * q[0], sy = u * u * p[1] + 2 * u * f * c[1] + f * f * q[1];
+      s.set(sx, sy + 1, leather[2]); s.only.push(leather[2]); s.set(sx, sy, leather[1]);
+    }
+    s.only = null;
+    [
+      "..............LLL.....",
+      ".............LMMM.....",
+      ".............MMMML....",
+      "............LMMMMMGG..",
+      "............MMMMMPPPG.",
+      "...........LMMMMMPPPG.",
+      "...........MMMMMMDPPG.",
+      "..........LMMMDMMDPPPG",
+      "..........MMMMDMMMDPPG",
+      ".........LMMMDMMMMDPPG",
+      ".........MMMDMMMMMDPPG",
+      "........LMMDMMMMMDPPG.",
+      "........MMMDMMMMDPPPG.",
+      ".......LMMDMMMMMDPPG..",
+      "......LMMMDMMMMMDPG...",
+      "LLL...MMMDMMMMMDPPG...",
+      "MMML.LMMDMMMMMDPPG....",
+      "MMMMLMMMDMMMMMDPPG....",
+      ".MMMMMMMMMMMMMDPG.....",
+      ".MMMMMMMMMMMMDPPG.....",
+      "..MMMMMMMMMMDPPPG.....",
+      "...GPPDDDDDDDPPG......",
+      "...GPPPPPPPPPPPG......",
+      "...GGPPPPPPPPGG.......",
+      ".....GGGGGGGG.........",
+    ].forEach((row, n) => [...row].forEach((c, x) => { if (c !== ".") s.set(x + 12, n + -63, SEAT[c]); }));
+    s.line([24, -38], [24, -36], leather[0]); s.line([25, -38], [25, -36], leather[2]); // stirrup
+    s.line([23, -36], [23, -33], buckle); s.line([26, -36], [26, -33], buckle); s.line([23, -33], [26, -33], buckle);
+
+    // Near arm: a round shoulder, elbow, then a hand with three clawed fingers
+    s.disc(37, -43, 5.6, 6, body); s.limb([[37, -43], [37, -35], [44, -33], [51, -38]], 5, 2.3, body);
+    for (const [ax, ay] of [[32, -47], [31, -46], [31, -45], [31, -44], [31, -43], [31, -42], [31, -41], [32, -40], [32, -39], [33, -38], [33, -37], [34, -36], [35, -35]]) s.set(ax, ay, body[2]); // where the arm lies against his side
+    for (const [ax, ay] of [[34, -49], [35, -49], [36, -49], [37, -49], [38, -49], [39, -48]]) s.set(ax, ay, "#4a5058");
+    s.line([37, -32], [43, -31], body[2]);
+    s.line([40, -42], [43, -39], body[2]); s.line([44, -39], [49, -41], body[1]);
     hand([".LLL....", "LHHHHCC.", "HHHHD..C", "HHHHHCC.", "DHHHD..C", ".DHHCC..", "..DD..C."], 50, -42, { L: body[1], H: body[0], D: body[2], C: claw });
     return s.done();
   }
