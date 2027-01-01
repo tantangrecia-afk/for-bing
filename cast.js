@@ -221,6 +221,13 @@ window.Cast = (() => {
     };
     // Far row first, then the big middle row
     const rows = [[-20, -6, 6, -1.75], [-13, -7, 10, -1.85], [-4, -11, 15, -2.0], [5, -21, 20, -2.3], [12, -35, 23, -2.55], [18, -49, 18, -2.5], [25, -61, 13, -2.3], [32, -68, 7, -2.1]];
+    // The plates ride on the tail: the nearer its tip, the more they rise
+    const ride = (px) => {
+      let f = 0;
+      while (f < 1 && 20 * (1 - f) ** 3 + 6 * f * (1 - f) ** 2 - 48 * f * f * (1 - f) - 27 * f ** 3 > px) f += 0.02;
+      return f ** 3; // how much of the tail's swing reaches this spot
+    };
+    rows.slice(0, 4).forEach((p) => { p[1] -= Math.round(ride(p[0]) * tail); });
     rows.slice(1, 7).forEach(([a, b, n, g], i) => leaf(a + 5, b - 7, n * 0.7, g + 0.12, lit > i ? [glow[2], glow[0], glow[2]] : [plate[2], plate[0], plate[2]], lit > i ? glow[2] : plate[2]));
     rows.forEach(([a, b, n, g], i) => leaf(a, b, n, g, i < lit ? glow : plate, i < lit ? glow[1] : plate[2]));
 
