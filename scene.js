@@ -326,7 +326,7 @@
       return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, n ? b : a];
     })),
     flower: (R, a, b) => [...line(100, (q) => { const w = q * 6.283, d = R * (0.5 + 0.55 * Math.abs(Math.cos(w * 2.5))); return [Math.sin(w) * d, -Math.cos(w) * d, a]; }), ...disc(0, 0, R * 0.26, 18, b)],
-    willow: (R) => line(12, (k) => line(8, (q) => { const d = R * (0.2 + q); return [Math.cos(k * 6.283) * d, Math.sin(k * 6.283) * d * 0.8 - R * 0.2, q > 0.6 ? "#ff9a4d" : "#ffe08a", 3 + q * 10]; })).flat(),
+    willow: (R) => line(12, (k) => line(8, (q) => { const d = R * (0.2 + q); return [Math.cos(k * 6.283) * d, Math.sin(k * 6.283) * d * 0.8 - R * 0.2, q > 0.6 ? "#ff9a4d" : "#ffe08a", 0.5 + q * q * 4.5]; })).flat(),
     paw: (R) => [...disc(0, R * 0.38, R * 0.5, 52, "#fff3d6"), ...[[-0.78, -0.12], [-0.3, -0.62], [0.3, -0.62], [0.78, -0.12]].flatMap(([x, y]) => disc(x * R, y * R, R * 0.23, 15, "#ffb58a"))],
     rings: (R, a, b) => [[1.1, 52, a], [0.7, 34, b], [0.3, 14, a]].flatMap(([k, n, c]) => line(n, (q) => [Math.cos(q * 6.283) * R * k, Math.sin(q * 6.283) * R * k, c])),
   };
@@ -350,7 +350,7 @@
   function burst(x, y, shape, color, hold = 1.5) {
     bursts.push({
       x, y, t: 0, hold,
-      bits: shape.map(([dx, dy, own, g = 0]) => ({ dx, dy, g, c: own || color || SPARK[(Math.random() * SPARK.length) | 0], off: Math.random() * 0.5 })),
+      bits: shape.map(([dx, dy, own, g = 0]) => ({ dx, dy, g, c: own || color || SPARK[(Math.random() * SPARK.length) | 0] })),
     });
   }
   let turn = 0;
@@ -530,14 +530,17 @@
       b.t += dt;
       const open = calm.matches ? 1 : 1 - (1 - Math.min(b.t / 0.7, 1)) ** 3;
       const late = Math.max(0, b.t - b.hold * 0.6);
+      // The whole shape dims as one: it sinks a little, its sparks shrink, and it melts into the sky
+      const out = Math.min(1, Math.max(0, (b.t - b.hold + 0.5) / 1)), soft = 1 - out * out * (3 - 2 * out), size = out < 0.55 ? 2 : 1;
       for (const p of b.bits) {
-        const left = b.hold + p.off - b.t;
-        if (left <= 0 || (left < 0.6 && Math.random() > left / 0.6)) continue;
         const x = Math.round(b.x + p.dx * open), y = Math.round(b.y + p.dy * open + (calm.matches ? 0 : late * late * 5 + p.g * b.t * b.t * 0.6));
-        { ctx.fillStyle = "#2a1244"; ctx.fillRect(x + 1, y + 1, 2, 2); } // so it shows in front of the moon
+        ctx.globalAlpha = soft * soft;
+        ctx.fillStyle = "#2a1244"; ctx.fillRect(x + 1, y + 1, size, size); // so it shows in front of the moon
+        ctx.globalAlpha = soft;
         ctx.fillStyle = b.t < 0.12 ? "#fff" : p.c;
-        ctx.fillRect(x, y, 2, 2);
+        ctx.fillRect(x, y, size, size);
       }
+      ctx.globalAlpha = 1;
       return b.t < b.hold + 0.5;
     });
   }
